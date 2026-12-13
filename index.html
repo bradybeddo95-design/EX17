@@ -1420,6 +1420,9 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   stage.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); zoomAt(p.x, p.y, st.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
 
+  // Each app launch starts with no hydrant connected (static intake back to 70 psi)
+  { const t = trkState(); if (t.hyd) { t.hyd = null; t.st = 70; trkSave(); } }
+
   show();
 })();
 </script>

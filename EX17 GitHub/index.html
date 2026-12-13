@@ -1,0 +1,1409 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>EX17</title>
+<meta name="description" content="EX17 pump operator reference: pump ops log, fire flow, pump charts, calculators and an offline hydrant and water main map.">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EX17">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+</head><body>
+<style>
+/* Layout: pump-panel tiles. Home grid of big glove-sized buttons; each view is a stack of
+   labeled gauge panels; hoselines are color-coded by their real hose jacket color. */
+:root {
+  --bg: #e9ecef;
+  --panel: #ffffff;
+  --panel-2: #f3f5f7;
+  --fg: #14181c;
+  --muted: #5a6470;
+  --rule: #cdd3da;
+  --accent: #c8102e;          /* apparatus red */
+  --accent-fg: #ffffff;
+  --hose-white: #e8e6df;      /* 1.75" white jacket */
+  --hose-white-ink: #3b3a35;
+  --hose-red: #c8102e;        /* 2.5" red jacket */
+  --hose-blue: #1f5fbf;       /* 3" blue jacket */
+  --hose-ldh: #d9a400;        /* 5" LDH / yellow tape */
+  --good: #1e7d3a;
+  --warn: #a86400;
+  --bad: #b3101f;
+  --bad-bg: #fbe4e6;
+  --warn-bg: #fff1d6;
+  --focus: #1f5fbf;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Barlow", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tap: 64px;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1013; --panel: #171c21; --panel-2: #1f262d; --fg: #eef1f4; --muted: #9aa5b1;
+    --rule: #2c353e; --accent: #ff3b4e; --accent-fg: #160306;
+    --hose-white: #d8d5cc; --hose-white-ink: #1a1915; --hose-red: #ff3b4e; --hose-blue: #5b9bff; --hose-ldh: #ffc928;
+    --good: #4cc970; --warn: #ffb547; --bad: #ff5a68; --bad-bg: #3a1217; --warn-bg: #3a2a0c; --focus: #7fb2ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1013; --panel: #171c21; --panel-2: #1f262d; --fg: #eef1f4; --muted: #9aa5b1;
+  --rule: #2c353e; --accent: #ff3b4e; --accent-fg: #160306;
+  --hose-white: #d8d5cc; --hose-white-ink: #1a1915; --hose-red: #ff3b4e; --hose-blue: #5b9bff; --hose-ldh: #ffc928;
+  --good: #4cc970; --warn: #ffb547; --bad: #ff5a68; --bad-bg: #3a1217; --warn-bg: #3a2a0c; --focus: #7fb2ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--f-body); font-size: 18px; line-height: 1.4;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--panel); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Header */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: var(--panel); border-bottom: 1px solid var(--rule);
+  padding-block: 8px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 10px;
+}
+.bar h1 {
+  margin: 0; flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 700;
+  font-size: 28px; letter-spacing: .02em; text-transform: uppercase; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar h1 small { display: block; font-family: var(--f-body); font-weight: 500; font-size: 13px; letter-spacing: .06em; color: var(--muted); margin-top: 3px; }
+.iconbtn {
+  min-width: var(--tap); height: 56px; padding: 0 14px; border-radius: var(--radius);
+  border: 2px solid var(--rule); background: var(--panel-2);
+  font-family: var(--f-display); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .04em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.iconbtn.home { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.iconbtn svg { width: 22px; height: 22px; }
+
+main {
+  padding-block: 14px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1100px; margin: 0 auto;
+}
+
+/* Home */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.tile {
+  min-height: 132px; border-radius: 14px; border: 2px solid var(--rule); background: var(--panel);
+  text-align: left; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  position: relative; overflow: hidden;
+}
+.tile:active { transform: scale(.98); }
+.tile .t { font-family: var(--f-display); font-weight: 700; font-size: 34px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; }
+.tile .s { font-size: 15px; color: var(--muted); line-height: 1.3; }
+.tile .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; }
+.tile.wide { grid-column: 1 / -1; min-height: 110px; }
+.homenote { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); font-size: 14px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--good); }
+
+/* Panels */
+.view { display: grid; gap: 14px; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 14px; min-width: 0; }
+.panel > h2 {
+  margin: 0 0 10px; font-family: var(--f-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .03em; line-height: 1.05;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.panel > h2 .sub { font-family: var(--f-body); text-transform: none; font-weight: 500; font-size: 15px; color: var(--muted); letter-spacing: 0; }
+.cols { display: grid; gap: 14px; }
+@media (min-width: 820px) { .cols.two { grid-template-columns: 1fr 1fr; } }
+
+.hose { display: inline-block; width: 30px; height: 14px; border-radius: 7px; flex: none; border: 1px solid rgba(0,0,0,.25); }
+.hose.w { background: var(--hose-white); } .hose.r { background: var(--hose-red); } .hose.b { background: var(--hose-blue); } .hose.y { background: var(--hose-ldh); }
+
+/* Target flow rows */
+.targets { display: grid; gap: 8px; }
+.trow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--panel-2); }
+.trow .tip { font-family: var(--f-display); font-weight: 700; font-size: 28px; line-height: 1; }
+.trow .what { font-size: 15px; color: var(--muted); min-width: 0; }
+.trow .val { text-align: right; font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1; white-space: nowrap; }
+.trow .val span { font-size: 15px; color: var(--muted); font-family: var(--f-body); font-weight: 500; }
+
+/* PDP grid: length on top, big PDP */
+.fl { font-size: 15px; color: var(--muted); margin: -4px 0 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fl b { color: var(--fg); }
+.pdp { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.pdp .c { border-radius: var(--radius); background: var(--panel-2); border: 2px solid transparent; padding: 8px 6px 10px; text-align: center; }
+.pdp .c .len { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
+.pdp .c .p { font-family: var(--f-display); font-weight: 700; font-size: 38px; line-height: 1; }
+.pdp .c .p .ps { font-family: var(--f-body); font-weight: 500; font-size: 14px; color: var(--muted); margin-left: 3px; }
+.pdp .c .u { font-size: 12px; color: var(--muted); }
+.pdp .c.mark { border-color: var(--fg); }
+.pdp .c.na .p { color: var(--muted); font-size: 26px; padding-block: 6px; }
+.pdplabel { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+
+/* Key/value list */
+.kv { display: grid; gap: 6px; }
+.kv .r { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: baseline; padding: 10px 12px; background: var(--panel-2); border-radius: var(--radius); }
+.kv .k { min-width: 0; }
+.kv .k small { display: block; color: var(--muted); font-size: 14px; }
+.kv .v { font-family: var(--f-display); font-weight: 700; font-size: 26px; white-space: nowrap; text-align: right; line-height: 1.05; }
+.kv .v span { font-family: var(--f-body); font-weight: 500; font-size: 14px; color: var(--muted); }
+
+.alert { border-radius: var(--radius); padding: 10px 12px; font-weight: 700; font-family: var(--f-display); font-size: 22px; letter-spacing: .02em; text-transform: uppercase; background: var(--bad-bg); color: var(--bad); border: 2px solid var(--bad); }
+.note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+
+/* Tables */
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); border: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 17px; }
+th, td { padding: 10px 10px; text-align: center; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+thead th { background: var(--panel-2); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+tbody th { text-align: left; font-weight: 700; background: var(--panel-2); position: sticky; left: 0; }
+thead th.lenh { font-size: 17px; font-weight: 700; color: var(--fg); letter-spacing: 0; }
+td.big { font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+td.lo { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+td.mid { background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+tr.sel td, tr.sel th { outline: none; box-shadow: inset 0 2px 0 var(--fg), inset 0 -2px 0 var(--fg); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+.tw.tall { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow: auto; overscroll-behavior: contain; }
+.tw.tall thead th { z-index: 2; box-shadow: inset 0 -2px 0 var(--rule); }
+.tw.tall thead th:first-child { left: 0; z-index: 3; }
+tbody th { z-index: 1; }
+td.l, th.l { text-align: left; white-space: normal; }
+.tw.wrap th, .tw.wrap td { white-space: normal; }
+.tw.wrap tbody th { position: static; }
+
+/* Calculator */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; background: var(--panel-2); padding: 5px; border-radius: 12px; }
+.seg button { min-height: 54px; border: 0; border-radius: 9px; background: transparent; font-family: var(--f-display); font-weight: 700; font-size: 21px; text-transform: uppercase; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+.step { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: stretch; gap: 6px; }
+.step label { grid-column: 1 / -1; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.step button { height: 60px; border-radius: var(--radius); border: 2px solid var(--rule); background: var(--panel-2); font-size: 30px; font-weight: 700; line-height: 1; }
+.step input { height: 60px; width: 100%; min-width: 0; text-align: center; border-radius: var(--radius); border: 2px solid var(--rule); background: var(--panel); font-family: var(--f-display); font-weight: 700; font-size: 30px; }
+.result { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.result .box { background: var(--panel-2); border-radius: var(--radius); padding: 10px 12px; }
+.result .box .lab { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.result .box .num { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1.05; }
+.result .box .num span { font-size: 16px; color: var(--muted); font-family: var(--f-body); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); margin: 10px 0 8px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+
+/* Rule cards */
+.rules { display: grid; gap: 8px; }
+.rules .r { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; padding: 10px 12px; background: var(--panel-2); border-radius: var(--radius); }
+.rules .r .a { font-family: var(--f-display); font-weight: 700; font-size: 26px; }
+.rules .r .b { font-family: var(--f-display); font-weight: 700; font-size: 26px; }
+
+/* Hose load cards */
+.loads { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.load { background: var(--panel-2); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 4px; align-content: start; }
+.load .n { font-family: var(--f-display); font-weight: 700; font-size: 22px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.load ul { margin: 0; padding-left: 18px; font-size: 16px; }
+
+/* Maps */
+.station { display: grid; gap: 10px; }
+.station h3 { margin: 6px 0 0; font-family: var(--f-display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .03em; }
+.maplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.mapbtn { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; border: 2px solid var(--rule); background: var(--panel); min-height: 96px; }
+.mapbtn img { width: 110px; height: 86px; object-fit: cover; border-radius: 8px; background: var(--panel-2); }
+.mapbtn .t, .mapbtn .s { display: block; }
+.mapbtn .t { font-family: var(--f-display); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; }
+.mapbtn .s { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+.mapkey { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; color: var(--muted); align-items: center; }
+.mapkey .ln { display: inline-block; width: 30px; height: 5px; background: #1a5fe0; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+
+.viewer { position: fixed; inset: 0; z-index: 50; background: #0b0d10; display: flex; flex-direction: column; }
+.vtop { display: flex; align-items: center; gap: 8px; padding: 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); background: #161a1f; color: #eef1f4; }
+.vtop .vt { flex: 1; min-width: 0; }
+.vtop .vt b { display: block; font-family: var(--f-display); font-size: 24px; text-transform: uppercase; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtop .vt span { font-size: 13px; color: #9aa5b1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vbtn { min-width: 60px; height: 56px; border-radius: 10px; border: 2px solid #3a434d; background: #222830; color: #eef1f4; font-family: var(--f-display); font-weight: 700; font-size: 22px; text-transform: uppercase; padding: 0 12px; }
+.vbtn.x { background: #ff3b4e; border-color: #ff3b4e; color: #160306; }
+.stage { position: relative; flex: 1; overflow: hidden; touch-action: none; background: #e8e6e0; }
+.stage img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.vbot { display: flex; gap: 8px; justify-content: center; padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); background: #161a1f; }
+.vbot .vbtn { min-width: 80px; font-size: 30px; }
+.vbot .vbtn.fit { font-size: 20px; }
+.vhint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(10,12,15,.8); color: #eef1f4; padding: 6px 12px; border-radius: 999px; font-size: 14px; pointer-events: none; transition: opacity .6s; }
+
+/* Pump tracker */
+.sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .sum { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sum .box { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.sum .box.cap { background: var(--panel-2); }
+.sum .lab { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.sum .num { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1.05; }
+.sum .num span { font-size: 16px; color: var(--muted); font-family: var(--f-body); font-weight: 500; }
+.sum .hint { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.sum .box.warn { border-color: var(--warn); background: var(--warn-bg); } .sum .box.warn .num { color: var(--warn); }
+.sum .box.bad { border-color: var(--bad); background: var(--bad-bg); } .sum .box.bad .num { color: var(--bad); }
+.sum .box.ok .num { color: var(--good); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pick { min-height: 52px; min-width: 64px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--rule); background: var(--panel-2); font-family: var(--f-display); font-weight: 700; font-size: 21px; }
+.pick[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.big-go { width: 100%; min-height: 64px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-family: var(--f-display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .04em; }
+.big-go.supply { background: var(--hose-ldh); color: #1c1600; }
+.txt { width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--rule); background: var(--panel); font-size: 20px; }
+textarea.txt { min-height: 140px; resize: vertical; line-height: 1.4; }
+.fld { display: grid; gap: 6px; margin-top: 10px; }
+.fld > label, .fld > .lbl { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.del { min-width: 56px; min-height: 44px; border-radius: 8px; border: 2px solid var(--rule); background: var(--panel); font-weight: 700; font-size: 16px; }
+.del.arm { background: var(--bad); border-color: var(--bad); color: #fff; }
+td.time { color: var(--muted); font-size: 15px; }
+.empty { padding: 14px; text-align: center; color: var(--muted); background: var(--panel-2); border-radius: var(--radius); }
+.trkbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.trkbar .clock { font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+.trkbar .clock span { font-family: var(--f-body); font-weight: 500; font-size: 14px; color: var(--muted); }
+.danger { min-height: 52px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--bad); background: var(--panel); color: var(--bad); font-family: var(--f-display); font-weight: 700; font-size: 20px; text-transform: uppercase; }
+.danger.arm { background: var(--bad); color: #fff; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--focus); text-decoration: underline; font: inherit; font-size: 15px; }
+
+/* Aerial */
+.aer { display: grid; gap: 8px; }
+.aerrow { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: var(--panel-2); border-radius: var(--radius); padding: 10px 14px; }
+.aerrow .g, .aerrow .w { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1; }
+.aerrow .g span, .aerrow .w span { display: block; font-family: var(--f-body); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: 4px; }
+.aerrow .w { text-align: right; color: var(--hose-blue); }
+.aerrow .calc { font-size: 17px; font-weight: 600; min-width: 0; color: var(--fg); }
+.aerrow .calc span { font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* FL calculator */
+.flres { background: var(--panel-2); border-radius: 12px; padding: 12px 14px; }
+.flres .lab { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.flres .tot { font-family: var(--f-display); font-weight: 700; font-size: 72px; line-height: 1; margin-top: 4px; }
+.flres .tot span { font-size: 22px; color: var(--muted); font-family: var(--f-body); font-weight: 500; margin-left: 6px; }
+.flres .per { font-size: 17px; color: var(--muted); font-weight: 500; }
+.seg button[data-flh] { font-size: 22px; }
+
+/* Tender map */
+.tmap { display: block; position: relative; width: 100%; padding: 0; border: 2px solid var(--rule); border-radius: 12px; overflow: hidden; background: var(--panel-2); }
+.tmap img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; margin: 0 auto; background: #fff; }
+.tmapcap { position: absolute; right: 10px; bottom: 10px; background: rgba(10,12,15,.8); color: #eef1f4; padding: 8px 14px; border-radius: 999px; font-family: var(--f-display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; }
+
+.load .kv .r { background: var(--panel); }
+.livebtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.livebtn { display: grid; gap: 4px; min-height: 76px; align-content: center; padding: 12px 16px; border-radius: 12px; background: var(--hose-blue); color: #fff; text-decoration: none; }
+.livebtn b { font-family: var(--f-display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+.livebtn span { font-size: 14px; opacity: .9; }
+.livebtn.alt { background: var(--panel-2); color: var(--fg); border: 2px solid var(--rule); }
+:root[data-theme="dark"] .livebtn:not(.alt) { color: #06101f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .livebtn:not(.alt) { color: #06101f; } }
+
+.tile.primary { background: var(--bad-bg); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--fg); }
+.tile.primary .t { color: var(--accent); }
+.tile.primary .s { color: var(--muted); }
+.tile .hleg { display: grid; gap: 2px; font-size: 13px; line-height: 1.2; }
+.tile .hleg span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tile .hleg i { width: 9px; height: 9px; transform: rotate(45deg); flex: none; border-radius: 1px; }
+.grp { grid-column: 1 / -1; margin: 10px 0 -2px; font-family: var(--f-display); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+
+/* E65 rig schematic */
+.rig { border: 3px solid var(--fg); border-radius: 34px 34px 12px 12px; padding: 10px; display: grid; gap: 10px; max-width: 560px; margin: 0 auto; background: var(--panel-2); }
+.rig .front { text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.rig .bumper { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rig .bx { display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.rig b { font-family: var(--f-display); font-weight: 700; font-size: 18px; line-height: 1.1; display: block; }
+.rig span:not(.hose) { font-size: 13px; color: var(--muted); line-height: 1.3; display: block; }
+.rig .hose { display: inline-block; }
+.rig .cab { text-align: center; border: 2px dashed var(--rule); border-radius: 10px; padding: 14px 0; font-family: var(--f-display); font-weight: 700; font-size: 16px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.rig .xls { display: grid; gap: 6px; }
+.rig .xl { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+.rig .xl > .hose { grid-row: span 2; }
+.rig .xl > b, .rig .xl > span:not(.hose) { grid-column: 2; }
+.rig .mid { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: stretch; }
+.rig .intake { display: grid; place-items: center; gap: 6px; text-align: center; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); padding: 8px 4px; }
+.rig .intake .hose { width: 14px; height: 30px; }
+.rig .intake span { font-size: 13px; color: var(--fg); font-weight: 600; }
+.rig .body { display: grid; gap: 6px; }
+.rig .tank { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 15px; color: var(--muted); }
+.rig .tank b { display: inline; font-size: 24px; color: var(--fg); margin-right: 4px; }
+.rig .tank.dg b { font-size: 18px; }
+.rig .beds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 520px) { .rig .beds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rig .bed { position: relative; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 8px 8px; min-width: 0; }
+.rig .bedhose { position: absolute; left: 8px; right: 8px; top: 0; height: 5px; border-radius: 0 0 4px 4px; }
+.rig .bedhose.w { background: var(--hose-white); } .rig .bedhose.r { background: var(--hose-red); } .rig .bedhose.y { background: var(--hose-ldh); }
+.rig .bt { font-family: var(--f-display); font-weight: 700; font-size: 19px; line-height: 1.05; margin-bottom: 4px; }
+.rig ul { margin: 0; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 3px; }
+
+.note.capwarn { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); color: var(--fg); }
+.note.capwarn b { color: var(--bad); }
+.kv .r.hot { background: var(--bad-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 35%, transparent); }
+.kv .r.hot .v { color: var(--bad); }
+.capline { grid-column: 1 / -1; background: var(--panel-2); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.capline .lab { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; flex-basis: 100%; }
+.capline b { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.capline .sub { font-size: 16px; color: var(--muted); }
+.sum.trksum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sum.trksum > .box:last-child { grid-column: 1 / -1; }
+
+.maxg { display: grid; gap: 6px; margin-top: 12px; }
+.mg { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 14px; background: var(--panel-2); border-radius: var(--radius); }
+.mg .d { font-family: var(--f-display); font-weight: 700; font-size: 30px; color: var(--muted); }
+.mg .g { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1; }
+.mg .g span { font-family: var(--f-body); font-size: 16px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+
+.seg button[data-main] { font-size: 18px; line-height: 1.1; padding: 6px 8px; }
+select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; color: var(--fg); }
+.verify { margin: 18px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13px; line-height: 1.45; color: var(--muted); }
+.verify b { color: var(--fg); font-weight: 600; }
+.capbig { margin-top: 10px; font-family: var(--f-display); font-weight: 700; font-size: 44px; line-height: 1; }
+
+.pick.dis { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.pick.dis small { font-family: var(--f-body); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+.pick.dis.used { opacity: .4; border-style: dashed; }
+.pick.dis.arm { opacity: 1; border-color: var(--warn); border-style: solid; background: var(--warn-bg); color: var(--warn); }
+.dishint { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-weight: 600; font-size: 15px; }
+
+.tgrid { position: relative; display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: 10px; align-items: start; }
+.tcol { position: relative; }
+.titem { position: absolute; left: 0; right: 0; padding: 3px 6px; background: var(--panel-2); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px; display: grid; gap: 0; line-height: 1.12; }
+.titem b { font-family: var(--f-display); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .02em; }
+.titem .tv { font-family: var(--f-display); font-weight: 600; font-size: 13px; }
+.titem .tn { font-size: 11px; color: var(--muted); }
+.tmapwrap { position: relative; border: 2px solid var(--rule); border-radius: 12px; overflow: hidden; background: #fff; }
+.tmapwrap img { display: block; width: 100%; height: auto; }
+.tlines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.tlines line { stroke: var(--muted); stroke-width: .75; stroke-opacity: .55; stroke-dasharray: 3 3; }
+@media (min-width: 700px) { .titem { padding: 6px 10px; } .titem b { font-size: 21px; } .titem .tv { font-size: 18px; } .titem .tn { font-size: 14px; } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .tile:active { transform: none; } }
+</style>
+
+<header class="bar">
+  <button class="iconbtn home" id="homeBtn" aria-label="Home" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home
+  </button>
+  <h1 id="title">EX17<small>Pump operator reference</small></h1>
+  <button class="iconbtn" id="themeBtn" aria-label="Switch day or night display">Night</button>
+</header>
+
+<main id="main"></main>
+<script src="map.js"></script>
+
+<div class="viewer" id="viewer" hidden>
+  <div class="vtop">
+    <div class="vt"><b id="vTitle"></b><span id="vSub"></span></div>
+    <button class="vbtn x" id="vClose" aria-label="Close map">Close</button>
+  </div>
+  <div class="stage" id="stage"><img id="vImg" alt=""><div class="vhint" id="vHint">Pinch or double-tap to zoom · drag to pan</div></div>
+  <div class="vbot">
+    <button class="vbtn" id="vOut" aria-label="Zoom out">−</button>
+    <button class="vbtn fit" id="vFit">Fit</button>
+    <button class="vbtn" id="vIn" aria-label="Zoom in">+</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const main = $('#main');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('eb:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('eb:' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------- Theme ---------- */
+  const themeBtn = $('#themeBtn');
+  function currentDark() {
+    const t = document.documentElement.getAttribute('data-theme');
+    if (t) return t === 'dark';
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function paintThemeBtn() { themeBtn.textContent = currentDark() ? 'Day' : 'Night'; }
+  const savedTheme = store.get('theme', null);
+  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  paintThemeBtn();
+  themeBtn.addEventListener('click', () => {
+    const next = currentDark() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    store.set('theme', next); paintThemeBtn();
+  });
+
+  /* ---------- Keep screen awake ---------- */
+  let wake = null, wakeOn = false;
+  async function requestWake() {
+    if (wake || !('wakeLock' in navigator)) return;
+    try {
+      wake = await navigator.wakeLock.request('screen'); wakeOn = true; paintWake();
+      wake.addEventListener('release', () => { wake = null; wakeOn = false; paintWake(); });
+    } catch (e) { wakeOn = false; paintWake(); }
+  }
+  function paintWake() { const el = $('#wakeChip'); if (el) el.innerHTML = '<span class="dot ' + (wakeOn ? 'on' : '') + '"></span>' + (wakeOn ? 'Screen will stay on' : 'Screen may sleep (device setting)'); }
+  document.addEventListener('pointerdown', requestWake, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWake(); });
+
+  /* ---------- Builders ---------- */
+  const H = { w: 'w', r: 'r', b: 'b', y: 'y' };
+  function hose(c) { return c ? '<span class="hose ' + c + '" aria-hidden="true"></span>' : ''; }
+  function panel(title, body, sub, hc) {
+    return '<section class="panel"><h2>' + hose(hc) + esc(title) + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</h2>' + body + '</section>';
+  }
+  function pdp(lengths, vals, label) {
+    return (label ? '<div class="pdplabel">' + label + '</div>' : '') + '<div class="pdp">' + lengths.map((l, i) => {
+      const v = vals[i];
+      if (v == null) return '<div class="c na"><div class="len">' + l + '\'</div><div class="p">N/A</div><div class="u">&nbsp;</div></div>';
+      return '<div class="c"><div class="len">' + l + '\'</div><div class="p">' + v + '<span class="ps">psi</span></div><div class="u">PDP</div></div>';
+    }).join('') + '</div>';
+  }
+  function targets(rows) {
+    return '<div class="targets">' + rows.map(r => '<div class="trow">' + hose(r.h) + '<div style="min-width:0"><div class="tip">' + r.tip + '</div><div class="what">' + (r.what || '') + '</div></div><div class="val">' + r.gpm + ' <span>gpm</span><br>@ ' + r.psi + ' <span>psi</span></div></div>').join('') + '</div>';
+  }
+  function kv(rows) {
+    return '<div class="kv">' + rows.map(r => '<div class="r"><div class="k">' + r[0] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</div><div class="v">' + r[1] + '</div></div>').join('') + '</div>';
+  }
+  function table(head, rows, opts = {}) {
+    return '<div class="tw' + (opts.wrap ? ' wrap' : '') + '"><table><thead><tr>' + head.map((h, i) => '<th' + (i === 0 && opts.firstLeft ? ' class="l"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map((c, i) => i === 0 ? '<th' + (opts.firstLeft ? ' class="l"' : '') + '>' + c + '</th>' : '<td' + (opts.big ? ' class="big"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+  const fmtTime = m => { const s = Math.round(m * 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  /* ---------- Views ---------- */
+  const views = {};
+
+  views.home = {
+    title: 'EX17', sub: 'Pump operator reference',
+    render() {
+      const t = (id, title, sub, cls) => '<button class="tile' + (cls ? ' ' + cls : '') + '" data-go="' + id + '"><span class="t">' + title + '</span><span class="s">' + sub + '</span></button>';
+      const grp = label => '<h2 class="grp">' + label + '</h2>';
+      const trk = trkState();
+      const live = trk.inLog.length || trk.outLog.length;
+      return '<div class="tiles">' +
+        t('tracker', 'Pump Ops', live ? 'In progress · ' + trk.inLog.length + ' readings · ' + trk.outLog.length + ' lines' : 'Log intake pressure, flow and attack lines', 'wide primary') +
+        grp('Water supply') +
+        '<button class="tile wide" data-go="hydmap"><span class="t">Water Main &amp; Hydrant Rating</span><span class="s">Offline map. Water main size and hydrant rated fire flow</span><span class="s hleg" style="display:flex;flex-wrap:wrap;gap:4px 14px"><b style="font-weight:600;color:var(--fg)">Hydrant rating legend:</b><span><i style="background:#e3262e"></i>0–499 gpm</span><span><i style="background:#f5a623"></i>500–999 gpm</span><span><i style="background:#3aa335"></i>1,000–1,749 gpm</span><span><i style="background:#2f6fe4"></i>1,750+ gpm</span><span><i style="background:#555"></i>No data</span></span></button>' +
+        t('supply', 'Available Fire Flow', 'GPM at pump after supply friction loss') +
+        t('tenders', 'Tenders', 'Size, pump &amp; locations') +
+        grp('Pump charts') +
+        t('e644', 'FD6 Pump Chart', 'PDP by length · specialty pumping') +
+        t('e65', 'E65 CCFR', 'Target flows · PDP · hose loads') +
+        grp('Calculators') +
+        t('fl', 'Friction Loss Calculator', 'Any gpm &amp; length · 1.75" · 2.5" · 3" · 5" · eductor') +
+        t('highrise', 'High Rise Pumping', 'VFD standpipe · bundles · PDP calculator') +
+        t('aerial', 'Aerial Master Stream', 'PSI at truck\'s wye by gpm &amp; elevation', 'wide') +
+        grp('Reference') +
+        t('sprink', 'Sprinklers', 'NFPA 13 pressures &amp; flows', 'wide') +
+        '</div><div class="homenote"><span class="chip" id="wakeChip"><span class="dot"></span>Tap anywhere to keep screen on</span><span>Use your browser\'s Share → Add to Home Screen for one-tap access.</span></div>';
+    }
+  };
+
+  let hm = null; const hmView = { cx: 0, cy: 0, s: 0 };
+  views.hydmap = {
+    title: 'Water Main & Hydrant Rating', sub: 'Fire District 6 · offline map',
+    render() {
+      return '<div id="hmRoot" class="hmroot"></div><p class="note" style="margin:8px 0 0"><a href="' + BOTH_URL + '" target="_blank" rel="noopener">Open live GIS map</a></p>';
+    },
+    after() { if (window.EX17Map) hm = EX17Map.mount($('#hmRoot'), { view: hmView }); else $('#hmRoot').textContent = 'Map could not load'; }
+  };
+
+  const L9 = [100, 150, 200, 250, 300, 350, 400, 450, 500];
+  const L11 = [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];
+
+  views.e644 = {
+    title: 'FD6 Pump Chart', sub: 'Shop 6-44 · 6-45',
+    render() {
+      return '<div class="view">' +
+        panel('Target flow rates', targets([
+          { h: 'w', tip: '7/8"', gpm: 160, psi: 50 },
+          { h: 'r', tip: '1 1/8"', gpm: 265, psi: 50 },
+          { h: 'b', tip: '1 3/8"', gpm: 500, psi: 80 }
+        ]) + '<p class="note">Yellow tape on equipment.</p>') +
+        panel('Bulk load @ 160 gpm', '<div class="fl"><span>300\' White 1.75" <b>FL 35 psi / 100\'</b></span><span>200\' Red 2.5" <b>FL 10 psi / 100\'</b></span></div>' +
+          pdp(L9, [85, 100, 120, 135, 155, 160, 165, 170, 175]) +
+          '<div class="kv" style="margin-top:10px"><div class="r"><div class="k">Crosslays (200\')</div><div class="v">120 <span>psi PDP</span></div></div></div>', null, 'w') +
+        panel('2.5" @ 265 gpm', '<div class="fl"><span>Red 2.5" <b>FL 10 psi / 100\'</b></span></div>' + pdp(L11, [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110]), null, 'r') +
+        panel('RAM XD @ 500 gpm', '<div class="fl"><span>Blue 3" <b>FL 20 psi / 100\'</b></span></div>' + pdp([100, 150, 200, 250, 300], [100, 110, 120, 130, 140]), null, 'b') +
+        '<div class="cols two">' +
+        panel('Specialty pumping', kv([
+          ['Deck gun', '90 <span>psi PDP</span>'],
+          ['FDC', '150 <span>psi</span>', 'at building inlet'],
+          ['Relay pumping', '50 <span>psi</span>', 'at pump intake'],
+          ['Eductor', '200 <span>psi</span>', 'at eductor · 95 gpm'],
+          ['Piercing nozzle', '100 <span>psi</span>', 'at nozzle · 95 gpm'],
+          ['ProPak', '100 <span>psi</span>', 'at ProPak · 12 gpm']
+        ])) +
+        panel('Time to empty tank', kv([
+          ['7/8" @ 160 gpm', fmtTime(4 + 40 / 60), 'one line'],
+          ['7/8" @ 160 gpm ×2', fmtTime(2 + 20 / 60), 'two lines'],
+          ['1 1/8" @ 265 gpm', fmtTime(2 + 50 / 60), 'one line'],
+          ['1 3/8" @ 500 gpm', fmtTime(1.5), 'one line']
+        ]) + '<p class="note">min:sec</p>') +
+        '</div></div>';
+    }
+  };
+
+  function e65Rig() {
+    const bar = (h, len, what) => '<div class="xl">' + hose(h) + '<b>' + len + '</b><span>' + what + '</span></div>';
+    const bed = (h, title, items) => '<div class="bed">' + (h ? '<i class="bedhose ' + h + '"></i>' : '') + '<div class="bt">' + title + '</div><ul>' + items.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
+    return '<div class="rig" role="img" aria-label="Top-down layout of E65 hose loads, front at top">' +
+      '<div class="front">Front</div>' +
+      '<div class="bumper"><div class="bx">' + hose('w') + '<div><b>Bumper</b><span>100\' 1.75" · auto fog 75 psi @ tip</span></div></div>' +
+        '<div class="bx"><div><b>Forestry</b><span>100\' 1" · auto nozzle</span></div></div></div>' +
+      '<div class="cab">Cab</div>' +
+      '<div class="xls">' +
+        bar('w', '200\' 1.75" preconnect', 'Auto fog 75 psi @ tip') +
+        bar('w', '200\' 1.75" preconnect', 'Auto fog 75 psi @ tip') +
+        bar('r', '200\' 2.5" preconnect', '1 3/16" smooth bore 50 psi @ tip') +
+      '</div>' +
+      '<div class="mid">' +
+        '<div class="intake"><i class="hose y"></i><span>35\' 5"<br>intake</span></div>' +
+        '<div class="body"><div class="tank"><b>720</b> gal tank</div><div class="tank"><b>20</b> gal foam</div><div class="tank"><b>90</b> PDP deck gun</div></div>' +
+        '<div class="intake"><i class="hose y"></i><span>35\' 5"<br>intake</span></div>' +
+      '</div>' +
+      '<div class="beds">' +
+        bed('r', '600\' 2.5"', ['1 3/16" smooth bore', '50 psi @ tip', '300 gpm']) +
+        bed('w', 'Bulk load', ['200\' 2.5"', '↓ bell reducer', '300\' 1.75"', '7/8" smooth bore 50 psi @ tip', '160 gpm']) +
+        bed('y', '800\' 5" LDH', ['Hydrant bucket in rear roll-up']) +
+        bed('', 'High rise', ['50\' 2.5" + 100\' 1.75"', '7/8" smooth bore 50 psi @ tip', '160 gpm', 'Bag in rear roll-up']) +
+      '</div>' +
+      '<div class="front rear">Rear</div>' +
+    '</div>';
+  }
+
+  views.e65 = {
+    title: 'E65 CCFR', sub: '720 gal tank · 20 gal foam',
+    render() {
+      return '<div class="view">' +
+        panel('Target flow rates', targets([
+          { h: 'w', tip: '1.75" Auto', what: 'Auto fog', gpm: 150, psi: 75 },
+          { h: 'w', tip: '1.75" · 7/8"', what: 'Smooth bore', gpm: 160, psi: 50 },
+          { h: 'r', tip: '2.5" · 1 3/16"', what: 'Smooth bore', gpm: 300, psi: 50 }
+        ])) +
+        panel('Bulk load @ 160 gpm', '<div class="fl"><span>1.75" <b>FL 35 psi / 100\'</b></span><span>2.5" <b>FL 10 psi / 100\'</b></span></div>' + pdp(L9, [85, 100, 120, 135, 155, 160, 165, 170, 175]), null, 'w') +
+        panel('2.5" @ 300 gpm', '<div class="fl"><span>2.5" <b>FL 20 psi / 100\'</b></span></div>' + pdp(L9, [70, 80, 90, 100, 110, 120, 130, 140, 150]), null, 'r') +
+        panel('Bumper and crosslay', '<div class="fl"><span>1.75" <b>FL 30 psi / 100\'</b></span><span>Auto fog 75 psi @ tip</span></div>' + pdp([100, 150, 200], [105, null, 135]), null, 'w') +
+        '<div class="cols two">' +
+        panel('Pressures', kv([
+          ['Deck gun', '90 <span>psi PDP</span>'],
+          ['Commercial sprinkler', '150 <span>psi</span>', 'at building inlet'],
+          ['Relay pumping', '50 <span>psi</span>', 'at receiving intake']
+        ])) +
+        panel('Time to empty tank', kv([
+          ['1.75" @ 160 gpm', fmtTime(4.5), 'one line'],
+          ['1.75" @ 160 gpm ×2', fmtTime(2.25), 'two lines'],
+          ['2.5" @ 300 gpm', fmtTime(2.5), 'one line']
+        ]) + '<p class="note">min:sec · 720 gal tank</p>') +
+        '</div>' +
+        panel('Hose loads', e65Rig()) +
+        '</div>';
+    }
+  };
+
+  function residualRule() {
+    return '<div class="pdplabel">Intake pressure drop → additional water available</div><div class="rules">' +
+      '<div class="r"><div class="a">≤ 10%</div><div class="b">3× initial gpm</div></div>' +
+      '<div class="r"><div class="a">20%</div><div class="b">2× initial gpm</div></div>' +
+      '<div class="r"><div class="a">30%</div><div class="b">1× initial gpm</div></div></div>';
+  }
+
+  /* ---------- Hydrant calculator ---------- */
+  const calcDefaults = { mode: '5', S: 70, Q: 748, R: 65, n: 2 };
+  let calc = Object.assign({}, calcDefaults, store.get('calc', {}));
+
+  function hydrantRows() {
+    const { S, Q, R } = calcDefaults;
+    const n = calc.mode === '5' ? 1 : calcDefaults.n;
+    const C = calc.mode === '5' ? 0.08 : 0.8;
+    const lengths = calc.mode === '5' ? [100, 200, 300, 400, 500, 600, 700, 800] : [100, 200, 300];
+    if (!(S > R && Q > 0 && R >= 0)) return null;
+    const flowAt = P => Q * Math.pow((S - P) / (S - R), 0.54);
+    const presAt = F => S - (S - R) * Math.pow(F / Q, 1 / 0.54);
+    const rows = new Map();
+    rows.set(0, S);
+    [160, 265, 300, 500, 1000].forEach(F => { const P = presAt(F); if (P >= 20) rows.set(F, P); });
+    for (let P = R; P >= Math.max(20, R - 19); P--) rows.set(Math.round(flowAt(P)), P);
+    const list = [...rows.entries()].map(([F, P]) => ({ F: Math.round(F), P: Math.round(P) })).sort((a, b) => a.F - b.F);
+    const seen = new Set(); const out = [];
+    list.forEach(r => { if (!seen.has(r.F)) { seen.add(r.F); out.push(r); } });
+    out.forEach(r => { r.I = lengths.map(L => Math.round(r.P - C * Math.pow(r.F / n / 100, 2) * L / 100)); });
+    return { rows: out, lengths, C, n, at20: Math.round(flowAt(20)) };
+  }
+
+  function stepper(id, label, val) {
+    return '<div class="step"><label for="in-' + id + '">' + label + '</label>' +
+      '<button data-step="' + id + '" data-d="-1" aria-label="Decrease ' + label + '">−</button>' +
+      '<input id="in-' + id + '" data-in="' + id + '" inputmode="numeric" pattern="[0-9]*" value="' + val + '">' +
+      '<button data-step="' + id + '" data-d="1" aria-label="Increase ' + label + '">+</button></div>';
+  }
+
+  function renderCalcOut() {
+    const out = $('#calcOut'); if (!out) return;
+    const d = hydrantRows();
+    if (!d) { out.innerHTML = '<p class="alert">Check inputs: static must be higher than residual, and flow above 0.</p>'; return; }
+    const lineLabel = calc.mode === '5' ? 'Single 5" LDH · C = 0.08' : (d.n + '× 3" lines · C = 0.8');
+    const cell = v => '<td class="' + (v < 0 ? 'lo' : v < 20 ? 'mid' : '') + '">' + v + '</td>';
+    out.innerHTML =
+      '<div class="legend" style="margin-top:0"><span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i>Under 20 psi intake</span><span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i>Negative — supply line can\'t deliver</span></div>' +
+      '<div class="tw tall"><table><thead><tr><th>Flow gpm</th><th>Hydrant psi</th>' + d.lengths.map(l => '<th class="lenh">' + l + '\'</th>').join('') + '</tr></thead><tbody>' +
+      d.rows.map(r => '<tr><th>' + r.F.toLocaleString() + '</th><td>' + r.P + '</td>' + r.I.map(cell).join('') + '</tr>').join('') +
+      '</tbody></table></div><p class="note">Columns are residual intake pressure (psi) by supply-line length. Hydrant flow from NFPA 291 (exponent 0.54); hose loss = C × (gpm per line ÷ 100)² × length ÷ 100.</p>';
+  }
+
+  /* ---------- Capacity at the pump (from intake gauge readings) ---------- */
+  // Uncertainty from a ±2 psi error in reading the pressure drop (needle swing, low flow).
+  const GAUGE_ERR = 2;
+  function capRange(Q, S, R) {
+    const d = S - R, base = (S - 20);
+    const cap = Q * Math.pow(base / d, 0.54);
+    const lo = Math.round(Q * Math.pow(base / (d + GAUGE_ERR), 0.54) / 10) * 10;
+    const hi = d > GAUGE_ERR ? Math.round(Q * Math.pow(base / (d - GAUGE_ERR), 0.54) / 10) * 10 : null;
+    const pct = hi == null ? null : Math.round(Math.max(hi - cap, cap - lo) / cap * 100);
+    return { lo, hi, pct };
+  }
+  function rangeHint(Q, S, R) {
+    const r = capRange(Q, S, R);
+    return r.hi == null ? 'Drop too small to estimate well. Could be far higher' : 'Likely ' + r.lo.toLocaleString() + '–' + r.hi.toLocaleString() + ' gpm (±' + r.pct + '%)';
+  }
+  const CAP_DISCLAIMER = '<p class="note capwarn"><b>Estimate only.</b> Intake gauge fluctuations at low flow reduce accuracy. Recheck as fire flow increases.</p>';
+  const pumpDefaults = { S: 70, Q: 500, R: 62 };
+  let pump = Object.assign({}, pumpDefaults, store.get('pump', {}));
+
+  function renderPumpOut() {
+    const out = $('#pumpOut'); if (!out) return;
+    const S = +pump.S, Q = +pump.Q, R = +pump.R;
+    const capBox = '<div class="box cap"><div class="lab">Typical hydrant capacity</div><div class="num" style="font-size:32px">1,000–1,500 <span>gpm</span></div><div class="hint">Residential · 2,000+ on large looped mains</div></div>';
+    let calcBox, extra = '';
+    if (!(Q > 0)) {
+      calcBox = '<div class="box"><div class="lab">Capacity at pump</div><div class="num">—</div><div class="hint">Enter the gpm you are flowing</div></div>';
+    } else if (!(S > 20)) {
+      calcBox = '<div class="box bad"><div class="lab">Capacity at pump</div><div class="num">—</div><div class="hint">Static intake must be above 20 psi</div></div>';
+    } else if (R >= S) {
+      calcBox = '<div class="box ok"><div class="lab">Capacity at pump</div><div class="num">No drop</div><div class="hint">Residual equals static. Capacity is well above ' + Q + ' gpm</div></div>';
+    } else if (R <= 20) {
+      calcBox = '<div class="box bad"><div class="lab">Capacity at pump</div><div class="num">' + Q.toLocaleString() + ' <span>gpm</span></div><div class="hint">Residual is at or under 20 psi. No more water from this supply</div></div>';
+    } else {
+      const cap = Math.round(Q * Math.pow((S - 20) / (S - R), 0.54));
+      const more = cap - Q, drop = (S - R) / S * 100;
+      const mult = drop <= 10 ? 3 : drop <= 20 ? 2 : drop <= 30 ? 1 : 0;
+      calcBox = '<div class="box ok"><div class="lab">Capacity at pump · to 20 psi intake</div><div class="num">' + cap.toLocaleString() + ' <span>gpm</span></div><div class="hint">About ' + more.toLocaleString() + ' gpm more than you are flowing · ' + rangeHint(Q, S, R) + '</div></div>';
+      extra = '<div class="sum" style="margin-top:8px">' +
+        '<div class="box"><div class="lab">Pressure drop</div><div class="num">' + Math.round(drop) + '<span>%</span></div><div class="hint">' + S + ' → ' + R + ' psi</div></div>' +
+        '<div class="box ' + (mult ? '' : 'bad') + '"><div class="lab">Drop rule of thumb</div><div class="num">' + (mult ? '+' + (mult * Q).toLocaleString() + ' <span>gpm</span>' : 'Little') + '</div><div class="hint">' + (mult ? mult + '× the ' + Q + ' gpm flowing' : 'Over 30% drop') + '</div></div></div>';
+      const flows = [Q]; const step = cap - Q > 1000 ? 250 : 100;
+      for (let f = Math.ceil((Q + 1) / step) * step; f < cap; f += step) flows.push(f);
+      flows.push(cap);
+      const presAt = F => Math.round(S - (S - R) * Math.pow(F / Q, 1 / 0.54));
+      extra += '<div class="pdplabel" style="margin-top:14px">Expected intake pressure as you add flow</div>' +
+        '<div class="tw tall" style="max-height:340px"><table><thead><tr><th>Total flow gpm</th><th>Intake psi</th><th>Added gpm</th></tr></thead><tbody>' +
+        flows.map((f, i) => { const p = presAt(f); return '<tr' + (i === 0 ? ' class="sel"' : '') + '><th>' + f.toLocaleString() + '</th><td class="big ' + (p < 20 ? 'mid' : '') + '">' + p + '</td><td>' + (f - Q ? '+' + (f - Q).toLocaleString() : 'now') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>';
+    }
+    out.innerHTML = '<div class="sum" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px">' + capBox + calcBox + '</div>' + extra +
+      CAP_DISCLAIMER + '<p class="note">Read static and residual on the intake gauge, so supply-line friction loss is already included. Capacity uses the NFPA 291 formula: gpm × ((static − 20) ÷ (static − residual))^0.54.</p>';
+  }
+
+  // Max flow at the pump with 20 psi residual intake, for a given supply length.
+  // Hydrant modeled from 70 psi static and its flow at 20 psi residual (NFPA 291, exponent 0.54).
+  // Hose FL = C × (gpm per line ÷ 100)² × length ÷ 100.
+  const MAINS = {
+    low: { label: '< 6" main', cap: '~500 gpm', q20: 500 },
+    small: { label: '6–8" main', cap: '1,000–1,750 gpm', q20: 1000 },
+    large: { label: '> 8" main', cap: '1,750 gpm +', q20: 1750 }
+  };
+  let mainSize = 'small';
+  let hydQ = 1000;
+  function supplyList() {
+    const lens = calc.mode === '5' ? [100, 200, 300, 400, 500, 600, 700, 800] : [100, 200, 300];
+    return lens.map(L => '<div class="mg"><div class="d">' + L + '\'</div><div class="g">' + (hydQ > 0 ? maxFlowAt(L, calc.mode, hydQ).toLocaleString() : '—') + '<span>gpm</span></div></div>').join('');
+  }
+  function refreshSupply() {
+    const g = $('#maxg'); if (g) g.innerHTML = supplyList();
+    const n = $('#maxNote'); if (n) n.textContent = 'At 20 psi residual intake, after supply-line friction loss. Based on a ' + (+hydQ || 0).toLocaleString() + ' gpm hydrant.';
+    const c = $('#capbig'); if (c) c.textContent = mainSize === 'custom' ? (+hydQ || 0).toLocaleString() + ' gpm' : MAINS[mainSize].cap;
+    document.querySelectorAll('[data-main]').forEach(x => x.setAttribute('aria-pressed', x.dataset.main === mainSize));
+    const b = $('#hydBox'); if (b) b.hidden = mainSize !== 'custom';
+  }
+  function maxFlowAt(L, mode, q20) {
+    const S = 70;
+    const n = mode === '5' ? 1 : 2, C = mode === '5' ? 0.08 : 0.8;
+    const intake = F => S - (S - 20) * Math.pow(F / q20, 1 / 0.54) - C * Math.pow(F / n / 100, 2) * L / 100;
+    let lo = 0, hi = 10000;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (intake(m) >= 20) lo = m; else hi = m; }
+    return Math.floor(lo / 10) * 10;
+  }
+  views.supply = {
+    title: 'Available Fire Flow', sub: 'Max gpm at pump · 20 psi intake',
+    render() {
+      return '<div class="view">' +
+        panel('Typical hydrant capacity', '<div class="seg" role="group" aria-label="Water main size">' +
+          Object.keys(MAINS).map(k => '<button data-main="' + k + '" aria-pressed="' + (k === mainSize) + '">' + MAINS[k].label.replace(' main', ' water main') + '</button>').join('') +
+          '<button data-main="custom" aria-pressed="' + (mainSize === 'custom') + '">Custom</button></div>' +
+          '<div class="capbig" id="capbig">' + (mainSize === 'custom' ? (+hydQ || 0).toLocaleString() + ' gpm' : MAINS[mainSize].cap) + '</div>' +
+          '<div class="inputs" id="hydBox"' + (mainSize === 'custom' ? '' : ' hidden') + '>' + stepper('hydQ', 'Hydrant gpm at 20 psi', hydQ) + '</div>', null, 'b') +
+        panel('Max gpm at the pump', '<div class="seg" role="group" aria-label="Supply line">' +
+          '<button data-mode="5" aria-pressed="' + (calc.mode === '5') + '">5" LDH</button>' +
+          '<button data-mode="3" aria-pressed="' + (calc.mode === '3') + '">Dual 3"</button></div>' +
+          '<div class="maxg" id="maxg">' + supplyList() + '</div>' +
+          '<p class="note" id="maxNote">At 20 psi residual intake, after supply-line friction loss. Based on a ' + (+hydQ || 0).toLocaleString() + ' gpm hydrant.</p>', null, calc.mode === '5' ? 'y' : 'b') +
+        '</div>';
+    }
+  };
+
+  /* ---------- Friction loss calculator ---------- */
+  const HOSES = {
+    '1.75': { label: '1.75"', h: 'w', C: 13.7, gpm: [150, 160, 185, 200], len: [100, 150, 200, 250, 300] },
+    '2.5':  { label: '2.5"',  h: 'r', C: 1.42,    gpm: [250, 265, 300, 325], len: [100, 200, 300, 400, 500] },
+    '3':    { label: '3"',    h: 'b', C: 0.8,  gpm: [265, 320, 500, 750], len: [100, 200, 300, 400, 500] },
+    '5':    { label: '5"',    h: 'y', C: 0.08, gpm: [500, 1000, 1250, 1500], len: [100, 300, 500, 800] }
+  };
+  const flcDefaults = { hose: '1.75', lines: { '1.75': { q: 160, l: 200 }, '2.5': { q: 265, l: 200 }, '3': { q: 500, l: 200 }, '5': { q: 1000, l: 800 } }, C: {} };
+  let flc = store.get('flc', null);
+  if (!flc || !flc.lines) flc = JSON.parse(JSON.stringify(flcDefaults));
+  Object.keys(HOSES).forEach(k => { if (!flc.lines[k]) flc.lines[k] = Object.assign({}, flcDefaults.lines[k]); });
+  if (!flc.C) flc.C = {};
+  if (flc.cver !== 2) { flc.C = {}; flc.cver = 2; store.set('flc', flc); }   // switch everyone to FD6 chart coefficients once
+  const flcC = k => +(flc.C[k] != null ? flc.C[k] : HOSES[k].C);
+  function flcSave() { store.set('flc', flc); }
+  function renderFlcOut() {
+    const out = $('#flcOut'); if (!out) return;
+    const k = flc.hose, line = flc.lines[k], C = flcC(k);
+    const q = +line.q || 0, l = +line.l || 0;
+    const per100 = C * Math.pow(q / 100, 2);
+    const total = per100 * l / 100;
+    const p100 = per100 < 10 ? per100.toFixed(1) : Math.round(per100);
+    out.innerHTML = '<div class="flres">' +
+      '<div class="lab">Total friction loss</div>' +
+      '<div class="tot">' + Math.round(total) + '<span>psi</span></div>' +
+      '<div class="per">' + p100 + ' psi per 100\' &nbsp;·&nbsp; C = ' + C + '</div>' +
+      '</div>' + (k === '5' ? '<div class="alert" style="margin-top:10px">5" LDH: do not exceed 185 psi</div>' : '');
+  }
+  function flcPanel() {
+    const k = flc.hose, H0 = HOSES[k], line = flc.lines[k];
+    return panel('Friction loss calculator',
+      '<div class="seg" role="group" aria-label="Hose size">' + ['1.75', '2.5', '3', '5'].map(h => '<button data-flh="' + h + '" aria-pressed="' + (h === k) + '">' + HOSES[h].label + '</button>').join('') + '</div>' +
+      '<div id="flcOut" style="margin-top:12px"></div>' +
+      '<div class="inputs">' + stepper('flq', 'GPM in this line', line.q) + stepper('fll', 'Length (ft)', line.l) + '</div>' +
+      '<div class="fld"><label for="in-flc">Coefficient C for ' + H0.label + ' (FD6 chart: ' + H0.C + ')</label><input class="txt" id="in-flc" data-in="flc" inputmode="decimal" value="' + flcC(k) + '" style="max-width:160px;font-family:var(--f-display);font-weight:700;font-size:24px"></div>' +
+      '<p class="note">FL = C × (gpm ÷ 100)² × (length ÷ 100). Default C values come from the field-tested FD6 pump chart: 1.75" = 35 psi/100\' @ 160 gpm, 2.5" = 10 psi/100\' @ 265 gpm, 3" = 20 psi/100\' @ 500 gpm. 5" uses the standard 0.08. Changes to C are remembered per hose size.</p>', null, H0.h);
+  }
+  function flcPaintPicks() {
+    const line = flc.lines[flc.hose];
+    document.querySelectorAll('[data-flq]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.flq === +line.q));
+    document.querySelectorAll('[data-fll]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.fll === +line.l));
+    const iq = $('#in-flq'); if (iq && +iq.value !== +line.q) iq.value = line.q;
+    const il = $('#in-fll'); if (il && +il.value !== +line.l) il.value = line.l;
+  }
+  function flcClick(e) {
+    const t = e.target;
+    const h = t.closest('[data-flh]'); if (h) { flc.hose = h.dataset.flh; flcSave(); const y = window.scrollY; show(); window.scrollTo(0, y); return true; }
+    const line = flc.lines[flc.hose];
+    const q = t.closest('[data-flq]'); if (q) { line.q = +q.dataset.flq; flcSave(); flcPaintPicks(); renderFlcOut(); return true; }
+    const l = t.closest('[data-fll]'); if (l) { line.l = +l.dataset.fll; flcSave(); flcPaintPicks(); renderFlcOut(); return true; }
+    const st = t.closest('[data-step="flq"],[data-step="fll"]');
+    if (st) {
+      const k = st.dataset.step === 'flq' ? 'q' : 'l';
+      line[k] = Math.max(0, (+line[k] || 0) + (k === 'q' ? 10 : 50) * +st.dataset.d);
+      flcSave(); flcPaintPicks(); renderFlcOut(); return true;
+    }
+    return false;
+  }
+
+  views.fl = {
+    title: 'Friction Loss Calculator', sub: '1.75" · 2.5" · 3" · 5" hose',
+    after() { renderFlcOut(); },
+    render() {
+      return '<div class="view">' + flcPanel() +
+        '<p class="note" style="margin:-6px 0 0">1.75" – 3" hose tested to 400 psi.</p>' +
+        panel('Eductor', kv([
+          ['PSI at eductor', '200'], ['Eductor loss', '− 70'], ['Nozzle', '− 50 or 75'], ['Left for hose FL', '= 80 to 55']
+        ]) + '<div class="pdplabel" style="margin-top:12px">1.75" FL @ 95 gpm</div>' + pdp([100, 200, 300], [15, 25, 35]).replace(/>PDP</g, '>FL<'), null, 'w') +
+        '</div>';
+    }
+  };
+
+  /* ---------- Aerial master stream ---------- */
+  const AERIAL = [[500, 135], [600, 145], [800, 175], [1000, 251]];
+  const AERIAL_MAX = 107;
+  let aerialFt = Math.min(AERIAL_MAX, Math.max(0, +store.get('aerialFt', AERIAL_MAX) || 0));
+  function renderAerialOut() {
+    const out = $('#aerialOut'); if (!out) return;
+    const elev = Math.round(aerialFt * 0.5);
+    out.innerHTML = '<div class="aer">' + AERIAL.map(([g, base]) =>
+      '<div class="aerrow"><div class="g">' + g.toLocaleString() + '<span>gpm</span></div>' +
+      '<div class="calc">' + base + ' <span>tip, appliance &amp; 3" FL</span><br>+ ' + elev + ' <span>elevation</span></div>' +
+      '<div class="w">' + Math.round((base + elev) / 10) * 10 + '<span>psi @ wye</span></div></div>').join('') + '</div>';
+  }
+  views.aerial = {
+    title: 'Aerial Master Stream', sub: 'Pressure at truck\'s wye',
+    render() {
+      return '<div class="view">' +
+        panel('Aerial height', stepper('aft', 'Elevation of tip (ft) · max ' + AERIAL_MAX, aerialFt) +
+          '<div class="chips">' + [25, 50, 75, AERIAL_MAX].map(f => '<button class="pick" data-aft="' + f + '">' + (f === AERIAL_MAX ? 'Max ' + f : f) + '\'</button>').join('') + '</div>' +
+          '<p class="note">Elevation loss 0.5 psi per ft.</p>', null, 'b') +
+        panel('PSI at truck\'s wye', '<div id="aerialOut"></div>', null, 'b') +
+        '</div>';
+    },
+    after() { renderAerialOut(); }
+  };
+  function setAerial(v) { aerialFt = Math.min(AERIAL_MAX, Math.max(0, v)); store.set('aerialFt', aerialFt); const i = $('#in-aft'); if (i && +i.value !== aerialFt) i.value = aerialFt; renderAerialOut(); }
+
+  /* ---------- High rise ---------- */
+  const BUNDLES = [
+    { dept: 'VFD', hose: '', nozzle: '', np: '', gpm: '' },
+    { dept: 'FD6', hose: '', nozzle: '', np: '', gpm: '' }
+  ];
+  const hrDefaults = { floor: 5, hose: '1.75', len: 150, gpm: 160, np: 50, sp: 25, sh: '3', slen: 100, sn: 2 };
+  let hr = Object.assign({}, hrDefaults, store.get('hr', {}));
+  const hrSave = () => store.set('hr', hr);
+  const flFor = (k, gpm, len) => flcC(k) * Math.pow(gpm / 100, 2) * len / 100;
+  function renderHrOut() {
+    const out = $('#hrOut'); if (!out) return;
+    const floor = Math.max(1, Math.round(+hr.floor || 1)), gpm = +hr.gpm || 0;
+    const elev = (floor - 1) * 5;
+    const attack = flFor(hr.hose, gpm, +hr.len || 0);
+    const n = Math.max(1, +hr.sn || 1);
+    const supply = flFor(hr.sh, gpm / n, +hr.slen || 0);
+    const sp = +hr.sp || 0, np = +hr.np || 0;
+    const pdp = Math.round(np + attack + sp + elev + supply);
+    const guide = floor <= 9 ? 175 : 225;
+    const over = pdp > guide;
+    const row = (k, v, sub) => '<div class="r"><div class="k">' + k + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="v">' + Math.round(v) + ' <span>psi</span></div></div>';
+    out.innerHTML = '<div class="flres"><div class="lab">Pump discharge pressure · ' + gpm + ' gpm · outlet floor ' + floor + '</div>' +
+      '<div class="tot">' + pdp + '<span>psi PDP</span></div>' +
+      '<div class="per">VFD guideline for ' + (floor <= 9 ? 'under 9 stories' : 'over 9 stories') + ': ' + guide + ' psi' + (over ? ' · calculated is ' + (pdp - guide) + ' psi higher' : '') + '</div></div>' +
+      '<div class="kv" style="margin-top:10px">' +
+        row('Nozzle pressure', np) +
+        row('Attack line FL', attack, (+hr.len) + '\' of ' + HOSES[hr.hose].label + ' @ ' + gpm + ' gpm') +
+        row('Standpipe system', sp, 'riser, valves &amp; FDC') +
+        row('Elevation', elev, '5 psi per floor above the 1st · ' + (floor - 1) + ' floors') +
+        row('Supply to FDC', supply, (+hr.slen) + '\' of ' + n + '× ' + HOSES[hr.sh].label) +
+      '</div>';
+  }
+  views.highrise = {
+    title: 'High Rise Pumping', sub: 'Standpipe · FDC · PDP',
+    render() {
+      const pick = (attr, val, cur, label) => '<button class="pick" data-' + attr + '="' + val + '" aria-pressed="' + (String(cur) === String(val)) + '">' + label + '</button>';
+      const bundle = b => '<div class="load"><div class="n">' + b.dept + ' high rise bundle</div>' +
+        kv([['Hose', b.hose || '<span>not set yet</span>'], ['Nozzle', b.nozzle || '<span>not set yet</span>'], ['Nozzle psi', b.np || '<span>—</span>'], ['GPM', b.gpm || '<span>—</span>']]) + '</div>';
+      return '<div class="view">' +
+        panel('VFD standpipe guidelines', kv([
+          ['Under 9 stories', '175 <span>psi</span>'],
+          ['Over 9 stories', '225 <span>psi</span>']
+        ]), null, 'r') +
+        panel('High rise bundles', '<div class="loads">' + BUNDLES.map(bundle).join('') + '</div><p class="note">Values to be added.</p>') +
+        panel('High rise pump calculator',
+          '<div id="hrOut"></div>' +
+          '<div class="inputs">' + stepper('hrF', 'Outlet floor (where crew connects)', hr.floor) + stepper('hrQ', 'GPM', hr.gpm) + '</div>' +
+          '<div class="fld"><div class="lbl">Attack hose</div><div class="chips" style="margin-top:0">' + pick('hrh', '1.75', hr.hose, '1.75"') + pick('hrh', '2.5', hr.hose, '2.5"') + '</div></div>' +
+          '<div class="inputs">' + stepper('hrL', 'Attack line length (ft)', hr.len) + stepper('hrS', 'Standpipe system loss (psi)', hr.sp) + '</div>' +
+          '<div class="fld"><div class="lbl">Nozzle pressure</div><div class="chips" style="margin-top:0">' + [50, 75, 100].map(v => pick('hrnp', v, hr.np, v + ' psi')).join('') + '</div></div>' +
+          '<div class="fld"><div class="lbl">Supply line to FDC</div><div class="chips" style="margin-top:0">' + pick('hrsh', '2.5', hr.sh, '2.5"') + pick('hrsh', '3', hr.sh, '3"') + pick('hrsh', '5', hr.sh, '5"') + pick('hrsn', 1, hr.sn, '1 line') + pick('hrsn', 2, hr.sn, '2 lines') + '</div></div>' +
+          '<div class="inputs">' + stepper('hrSL', 'Supply length to FDC (ft)', hr.slen) + '</div>' +
+          '<p class="note">PDP = nozzle + attack FL + standpipe loss + 5 psi per floor above the 1st + supply FL. Hose FL uses the C values from the Friction Loss Calculator.</p>', null, 'r') +
+        '</div>';
+    },
+    after() { renderHrOut(); }
+  };
+  const HR_STEP = { hrF: ['floor', 1, 1], hrQ: ['gpm', 10, 0], hrL: ['len', 50, 0], hrS: ['sp', 5, 0], hrSL: ['slen', 50, 0] };
+  function hrClick(e) {
+    const t = e.target;
+    const st = t.closest('[data-step]');
+    if (st && HR_STEP[st.dataset.step]) {
+      const [k, inc, min] = HR_STEP[st.dataset.step];
+      hr[k] = Math.max(min, (+hr[k] || 0) + inc * +st.dataset.d);
+      $('#in-' + st.dataset.step).value = hr[k]; hrSave(); renderHrOut(); return true;
+    }
+    const map = { hrh: 'hose', hrnp: 'np', hrsh: 'sh', hrsn: 'sn' };
+    for (const a in map) {
+      const b = t.closest('[data-' + a + ']');
+      if (b) {
+        const v = b.dataset[a]; hr[map[a]] = (a === 'hrnp' || a === 'hrsn') ? +v : v;
+        document.querySelectorAll('[data-' + a + ']').forEach(x => x.setAttribute('aria-pressed', x === b));
+        hrSave(); renderHrOut(); return true;
+      }
+    }
+    return false;
+  }
+
+  views.sprink = {
+    title: 'Sprinklers', sub: 'NFPA 13 quick reference',
+    render() {
+      return '<div class="view">' +
+        panel('Commercial & residential', kv([
+          ['Augment pressure', '150 <span>psi</span>', 'at the building (FDC)'],
+          ['Individual head minimum pressure', '7 <span>psi</span>'],
+          ['Individual head leak test', '175 <span>psi</span>'],
+          ['System total leak test', '200 <span>psi</span>']
+        ]).replace('<div class="r">', '<div class="r hot">'), null, 'r') +
+        panel('Commercial hazard flows', table(['', 'Light', 'Ordinary', 'High'], [
+          ['Individual sprinkler', '13–20 gpm', '15–30 gpm', '50–100+ gpm'],
+          ['System total (gpm / sq ft)', '0.05–0.1', '0.1–0.15', '0.2–0.4']
+        ], { firstLeft: true, wrap: true })) +
+        panel('Residential', table(['', 'Min flow'], [
+          ['Individual sprinkler', '16–50 gpm'],
+          ['System total', '0.05 gpm / sq ft']
+        ], { firstLeft: true, wrap: true }) +
+        '<p class="note">Clark County code references the IFC, which references NFPA 13.</p>') +
+        '</div>';
+    }
+  };
+
+  // Tender info placed beside each pin on the location map. x/y = card position as % of the map image.
+  // Dot positions (% of map image), listed north to south.
+  const TENDERS = [
+    { n: 29, gal: '2,000', gpm: '500', note: 'Replacing: 3,000 gal, 1,000 gpm', dx: 16.5, dy: 1.4 },
+    { n: 23, gal: '3,000', gpm: '1,000', note: '', dx: 38.3, dy: 14.0 },
+    { n: 26, gal: '2,800', gpm: '500', note: '', dx: 62.8, dy: 41.1 },
+    { n: 7, gal: '1,450', gpm: '&lt;500', note: 'CCFR tenders preferred', dx: 63.2, dy: 60.6 },
+    { n: 4, gal: '1,450', gpm: '&lt;500', note: 'CCFR tenders preferred', dx: 90.7, dy: 72.9 },
+    { n: 1, gal: '1,450', gpm: '&lt;500', note: 'CCFR tenders preferred', dx: 37.6, dy: 82.1 }
+  ];
+  // Place each tender entry beside its dot; fit the list to the map height.
+  function placeTenders(draw) {
+    const grid = $('#tgrid'), col = $('#tcol'), img = $('#tmapimg'), svg = $('#tlines');
+    const g = grid.getBoundingClientRect(), r = img.getBoundingClientRect(), c = col.getBoundingClientRect();
+    const items = [...col.children], H = r.height, tops = [], hs = items.map(el => el.offsetHeight);
+    let prev = -Infinity;
+    items.forEach((el, i) => {
+      const dotY = r.top - c.top + H * TENDERS[i].dy / 100;
+      tops[i] = Math.max(dotY - hs[i] / 2, prev + 4, 0); prev = tops[i] + hs[i];
+    });
+    // pull entries back up if the list runs past the bottom of the map
+    let limit = H;
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (tops[i] + hs[i] > limit) tops[i] = limit - hs[i];
+      limit = tops[i] - 4;
+    }
+    const over = Math.max(0, -tops[0]);
+    const listH = tops[items.length - 1] + hs[items.length - 1] + over;
+    if (draw) {
+      let lines = '';
+      items.forEach((el, i) => {
+        const top = tops[i] + over; el.style.top = top + 'px';
+        const x1 = c.right - g.left, y1 = c.top - g.top + top + hs[i] / 2;
+        const x2 = r.left - g.left + r.width * TENDERS[i].dx / 100, y2 = r.top - g.top + H * TENDERS[i].dy / 100;
+        lines += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
+      });
+      col.style.height = Math.max(listH, H) + 'px';
+      svg.setAttribute('width', g.width); svg.setAttribute('height', grid.offsetHeight);
+      svg.innerHTML = lines;
+    }
+    return listH - H;   // > 0: list taller than map
+  }
+  function layoutTenders() {
+    const grid = $('#tgrid'), img = $('#tmapimg');
+    if (!grid || !img || !img.naturalWidth) return;
+    const W = grid.clientWidth;
+    let best = 0, bestD = Infinity;
+    for (let w = Math.max(110, W * 0.32); w <= W * (W < 500 ? 0.52 : 0.46); w += 6) {   // pick the list width where list height is closest to map height
+      grid.style.gridTemplateColumns = w + 'px minmax(0, 1fr)';
+      const d = Math.abs(placeTenders(false));
+      if (d < bestD) { bestD = d; best = w; }
+    }
+    grid.style.gridTemplateColumns = best + 'px minmax(0, 1fr)';
+    placeTenders(true);
+  }
+  window.addEventListener('resize', () => { if (location.hash === '#tenders') layoutTenders(); });
+  views.tenders = {
+    title: 'Tenders', sub: 'Size, pump & location',
+    render() {
+      return '<div class="view">' + panel('Tender locations',
+        '<div class="tgrid" id="tgrid"><div class="tcol" id="tcol">' +
+        TENDERS.map(t => '<div class="titem"><b>Tender ' + t.n + '</b><span class="tv">' + t.gal + ' gal · ' + t.gpm + ' gpm</span>' +
+          (t.note ? '<span class="tn">' + t.note + '</span>' : '') + '</div>').join('') +
+        '</div><div class="tmapwrap"><img id="tmapimg" src="maps/tenders.jpg" alt="Map of Clark County tender locations, red dots mark each tender"></div>' +
+        '<svg class="tlines" id="tlines" aria-hidden="true"></svg></div>') +
+        '</div>';
+    },
+    after() {
+      const img = $('#tmapimg');
+      if (img.complete) layoutTenders(); else img.addEventListener('load', layoutTenders);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutTenders);
+    }
+  };
+
+  /* ---------- Maps ---------- */
+  const BOTH_URL = 'https://www.arcgis.com/apps/mapviewer/index.html?webmap=6890bb77e305404f9d67f465b59f352c';
+  const HYD_URL = 'https://www.arcgis.com/apps/mapviewer/index.html?url=https%3A%2F%2Fgis.clark.wa.gov%2Farcgisfed2%2Frest%2Fservices%2FMapsOnline%2FDevelopmentReview%2FMapServer%2F89&center=-122.665%2C45.715&level=15';
+  const GIS_URL = 'https://www.arcgis.com/apps/mapviewer/index.html?urls=https%3A%2F%2Fgis.clark.wa.gov%2Farcgisfed2%2Frest%2Fservices%2FMapsOnline%2FUtilities%2FMapServer%2F21%2Chttps%3A%2F%2Fgis.clark.wa.gov%2Farcgisfed%2Frest%2Fservices%2FClarkView_Public%2FHydrants%2FMapServer&center=-122.665%2C45.715&level=15';
+  const MAPS = [
+    { st: '61', id: 's61_south', name: '61 South', a: 'Vancouver Lake to I-5', b: '78th St to 58th St' },
+    { st: '61', id: 's61_se', name: '61 South East', a: 'I-5 to NE 40th Ave', b: '78th St to Minnehaha' },
+    { st: '61', id: 's61_east', name: '61 East', a: 'I-5 to St Johns', b: '99th St to 78th St' },
+    { st: '61', id: 's61_north_east', name: '61 North East', a: 'I-5 to I-205', b: '119th St to 99th St' },
+    { st: '62', id: 's61_62', name: '61 / 62', a: 'Vancouver Lake to I-5', b: '99th Ave to 78th Ave' },
+    { st: '62', id: 's62_central', name: '62 Central', a: 'Lake River to NW 16th Ave', b: '131st St to 104th St' },
+    { st: '62', id: 's62_north', name: '62 North', a: 'McCann to NW 21st Ave', b: '154th St to NW 131st St' },
+    { st: '63', id: 's63_west', name: '63 West', a: 'I-5 to NW 21st St', b: '139th St to Salmon Creek' },
+    { st: '63', id: 's63_nw', name: '63 North West', a: 'I-5 to NW 21st Ave', b: 'Fairgrounds to 141st St' },
+    { st: '63', id: 's63_se', name: '63 South East', a: 'I-5 to NE 50th Ave', b: '139th St to 119th St' },
+    { st: '63', id: 's61_ne', name: '63 North East', a: 'I-5 to NE 50th Ave', b: 'Whipple Creek to Salmon Creek Ave' },
+    { st: '151', id: 's151_ne', name: '151 North East', a: 'I-5 to NE 50th Ave', b: '179th St to 159th St' },
+    { st: '151', id: 's151_nw', name: '151 North West', a: 'I-5 to NW 31st Ave', b: '179th St to 159th St' },
+    { st: 'tenders', id: 'tenders', title: 'Tender Locations', a: 'Clark County', b: 'Tenders 1 · 4 · 7 · 23 · 26 · 29' },
+    { st: '151', id: 's151_far_west', name: '151 Far West', a: 'NW 31st Ave to Krieger', b: '179th St to 159th St' }
+  ];
+
+  views.maps = {
+    title: 'Water Main Maps', sub: 'Clark County GIS · 1:18,056',
+    render() {
+      const groups = ['61', '62', '63', '151'];
+      return '<div class="view">' +
+        panel('Live GIS map', '<div class="livebtns">' +
+          '<a class="livebtn" href="' + GIS_URL + '" target="_blank" rel="noopener"><b>Hydrants + water mains</b></a>' +
+          '</div>', null, 'b') +
+        '</div>';
+    }
+  };
+
+  /* ---------- Pump tracker ---------- */
+  const HYDRANT_CAP = 2500;
+  const CO_PRESET = ['E61', 'E62', 'E63', 'E65', 'E1', 'E2', 'E5', 'E7', 'E21', 'E23', 'E25'];
+  let trk = null;
+  function trkState() {
+    if (!trk) trk = Object.assign({ start: null, inLog: [], outLog: [], notes: '', st: 70, psi: 60, gpm: 0, hose: '1.75"', dis: '', companies: [] }, store.get('trk', {}));
+    if (trk.st == null) trk.st = 70;
+    return trk;
+  }
+  function trkSave() { store.set('trk', trk); }
+  const clock = t => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
+  const elapsed = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+
+  // Capacity at the pump from the latest reading taken while flowing (static vs residual at the intake).
+  // Capacity at the pump uses the reading with the highest flow (largest drop = most accurate).
+  // If flow is later reduced (e.g. a line shut down), the estimate holds at that higher-flow reading.
+  function reserve() {
+    const L = trk.inLog;
+    let best = null, bestI = -1, lastFlowI = -1;
+    L.forEach((r, i) => {
+      if (!(r.gpm > 0)) return;
+      lastFlowI = i;
+      if (!best || r.gpm >= best.gpm) { best = r; bestI = i; }
+    });
+    if (!best) return null;
+    const st = best.st != null ? best.st : (L[0] && L[0].psi);
+    if (!(st > 0)) return null;
+    const drop = Math.max(0, (st - best.psi) / st * 100);
+    const mult = drop <= 10 ? 3 : drop <= 20 ? 2 : drop <= 30 ? 1 : 0;
+    let cap = null;
+    if (st > 20 && best.psi > 20 && st > best.psi) cap = Math.round(best.gpm * Math.pow((st - 20) / (st - best.psi), 0.54) / 10) * 10;
+    return { drop: Math.round(drop), mult, gpm: best.gpm, st, res: best.psi, cap, more: mult * best.gpm, t: best.t, held: bestI !== lastFlowI };
+  }
+
+  function trkSummary() {
+    const last = trk.inLog[trk.inLog.length - 1];
+    const res = reserve();
+    const psiCls = !last ? '' : last.psi < 10 ? 'bad' : last.psi < 20 ? 'warn' : '';
+    let resBox;
+    if (!res) resBox = '<div class="box"><div class="lab">Capacity at pump</div><div class="num">—</div><div class="hint">Log static, flow and residual while flowing</div></div>';
+    else if (res.res <= 20) resBox = '<div class="box bad"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.gpm.toLocaleString() + ' <span>gpm</span></div><div class="hint">Residual at or under 20 psi. No more water</div></div>';
+    else if (res.cap == null) resBox = '<div class="box ok"><div class="lab">Capacity at pump · 0% drop</div><div class="num">No drop</div><div class="hint">Well above ' + res.gpm + ' gpm</div></div>';
+    else resBox = '<div class="box ' + (res.mult ? 'ok' : 'warn') + '"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.cap.toLocaleString() + ' <span>gpm</span></div><div class="hint">' + rangeHint(res.gpm, res.st, res.res) + '</div></div>';
+    return '<div class="sum trksum">' +
+      '<div class="box ' + psiCls + '"><div class="lab">Residual intake</div><div class="num">' + (last ? last.psi + ' <span>psi</span>' : '—') + '</div><div class="hint">' + (last ? 'Static ' + (last.st != null ? last.st : '—') + ' psi · logged ' + clock(last.t) : 'No readings yet') + '</div></div>' +
+      '<div class="box"><div class="lab">Fire attack flow</div><div class="num">' + (last ? last.gpm.toLocaleString() + ' <span>gpm</span>' : '—') + '</div><div class="hint">' + (last && res && res.cap ? Math.round(last.gpm / res.cap * 100) + '% of capacity at pump' : '&nbsp;') + '</div></div>' +
+      resBox + '</div>' + (res && res.cap != null ? CAP_DISCLAIMER : '');
+  }
+
+  function trkInTable() {
+    if (!trk.inLog.length) return '<div class="empty">No readings yet.</div>';
+    return '<div class="tw"><table><thead><tr><th>Time</th><th>Static</th><th>Flow gpm</th><th>Residual</th><th>Drop</th><th></th></tr></thead><tbody>' +
+      trk.inLog.map((r, i) => '<tr><td class="time">' + clock(r.t) + '</td><td>' + (r.st != null ? r.st : '—') + '</td><td class="big">' + r.gpm.toLocaleString() + '</td><td class="big ' + (r.psi < 10 ? 'lo' : r.psi < 20 ? 'mid' : '') + '">' + r.psi + '</td><td>' + (r.st > 0 ? Math.max(0, Math.round((r.st - r.psi) / r.st * 100)) + '%' : '—') + '</td><td><button class="del" data-del="in" data-i="' + i + '" aria-label="Delete reading">✕</button></td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+  function trkOutTable() {
+    if (!trk.outLog.length) return '<div class="empty">No attack lines logged.</div>';
+    return '<div class="tw"><table><thead><tr><th class="l">Company</th><th>Hose size</th><th>Discharge #</th><th>Time</th><th></th></tr></thead><tbody>' +
+      trk.outLog.map((r, i) => '<tr><th class="l">' + esc(r.co || '—') + '</th><td class="big">' + esc(r.hose) + '</td><td class="big">' + esc(r.dis || '—') + '</td><td class="time">' + clock(r.t) + '</td><td><button class="del" data-del="out" data-i="' + i + '" aria-label="Delete line">✕</button></td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+
+  views.tracker = {
+    title: 'Pump Ops', sub: 'Pump operations worksheet',
+    render() {
+      trkState();
+      const hoses = ['1.75"', '2.5"', 'RAM XD', 'Deck gun'];
+      if (!hoses.includes(trk.hose)) trk.hose = '1.75"';
+      const dis = ['1', '2', '3', '4', '5', '6'];
+      return '<div class="view">' +
+        '<div class="trkbar"><div class="clock" id="trkClock">' + (trk.start ? 'Started ' + clock(trk.start) + ' <span>· ' + elapsed(trk.start) + '</span>' : 'Not started <span>· clock starts with first entry</span>') + '</div>' +
+        '<button class="danger" id="trkClear">New incident</button></div>' +
+        '<div id="trkSum">' + trkSummary() + '</div>' +
+        '<div class="cols two">' +
+        panel('Water in / supply', '<div class="inputs" style="margin-top:0">' + stepper('tst', 'Static intake psi', trk.st) + stepper('tgpm', 'Flow gpm', trk.gpm) + stepper('tpsi', 'Residual intake psi', trk.psi) + '</div>' +
+          '<div class="pdplabel" style="margin-top:10px">Add a line\'s flow</div><div class="chips">' +
+          [150, 160, 265, 300, 500].map(g => '<button class="pick" data-addgpm="' + g + '">+' + g + '</button>').join('') +
+          '<button class="pick" data-addgpm="0">0</button></div>' +
+          '<button class="big-go supply" id="logIn">Log reading</button>' +
+          '<div style="margin-top:12px" id="trkIn">' + trkInTable() + '</div>' +
+          '<p class="note">Capacity uses the latest reading: gpm × ((static − 20) ÷ (static − residual))^0.54. Drop rule: ≤ 10% = 3×, 20% = 2×, 30% = 1× the gpm flowing. <button class="linkbtn" data-go="supply">Available fire flow</button></p>', null, 'y') +
+        panel('Water out / attack', '<div class="fld"><label for="trkCo">Company</label><input class="txt" id="trkCo" autocomplete="off" autocapitalize="characters" placeholder="Tap a unit or type another">' +
+          '<div class="chips" style="margin-top:0">' + CO_PRESET.concat(trk.companies.filter(c => !CO_PRESET.includes(c))).map(c => '<button class="pick" data-co="' + esc(c) + '" aria-pressed="false">' + esc(c) + '</button>').join('') + '</div></div>' +
+          '<div class="fld"><div class="lbl">Hose size</div><div class="chips" style="margin-top:0">' + hoses.map(h => '<button class="pick" data-hose="' + esc(h) + '" aria-pressed="' + (trk.hose === h) + '">' + esc(h) + '</button>').join('') + '</div></div>' +
+          '<div class="fld"><div class="lbl">Discharge #</div><div class="chips" style="margin-top:0" id="trkDis">' + disChips() + '</div><div class="dishint" id="disHint" hidden></div></div>' +
+          '<button class="big-go" id="logOut">Add attack line</button>' +
+          '<div style="margin-top:12px" id="trkOut">' + trkOutTable() + '</div>', null, 'r') +
+        '</div>' +
+        panel('Notes', '<textarea class="txt" id="trkNotes" placeholder="Hydrant location, supply layout, problems, relay info…">' + esc(trk.notes) + '</textarea><p class="note">Saved on this device only. Tap New incident to clear everything.</p>') +
+        '</div>';
+    },
+    after() {
+      clearInterval(views.tracker.timer);
+      views.tracker.timer = setInterval(() => { const c = $('#trkClock'); if (!c) return clearInterval(views.tracker.timer); if (trk.start) c.innerHTML = 'Started ' + clock(trk.start) + ' <span>· ' + elapsed(trk.start) + '</span>'; }, 30000);
+    }
+  };
+
+  const DIS = ['1', '2', '3', '4', '5', '6'];
+  let disShare = null;   // discharge the user has armed for sharing (tap again to confirm)
+  const disUsed = d => trk.outLog.some(r => r.dis === d);
+  function disChips() {
+    return DIS.map(d => {
+      const used = disUsed(d), sel = trk.dis === d;
+      return '<button class="pick dis' + (used && !sel ? ' used' : '') + (disShare === d ? ' arm' : '') + '" data-dis="' + d + '" aria-pressed="' + sel + '"' +
+        (used && !sel ? ' aria-label="Discharge ' + d + ', in use"' : '') + '>' + d + (used && !sel ? '<small>in use</small>' : '') + '</button>';
+    }).join('');
+  }
+  function paintDis(msg) {
+    const w = $('#trkDis'); if (w) w.innerHTML = disChips();
+    const h = $('#disHint'); if (h) { h.hidden = !msg; h.textContent = msg || ''; }
+  }
+  let disTimer = null;
+
+  function trkRefresh() {
+    trkSave();
+    const s = $('#trkSum'); if (s) s.innerHTML = trkSummary();
+    const a = $('#trkIn'); if (a) a.innerHTML = trkInTable();
+    const b = $('#trkOut'); if (b) b.innerHTML = trkOutTable();
+    paintDis();
+    const c = $('#trkClock'); if (c && trk.start) c.innerHTML = 'Started ' + clock(trk.start) + ' <span>· ' + elapsed(trk.start) + '</span>';
+  }
+  let armed = null, armTimer = null;
+  function arm(el) {
+    if (armed === el) return true;
+    if (armed) { armed.classList.remove('arm'); armed.textContent = armed.dataset.label; }
+    armed = el; el.dataset.label = el.textContent; el.classList.add('arm'); el.textContent = el.id === 'trkClear' ? 'Tap again to clear' : 'Delete?';
+    clearTimeout(armTimer); armTimer = setTimeout(() => { if (armed) { armed.classList.remove('arm'); armed.textContent = armed.dataset.label; armed = null; } }, 3000);
+    return false;
+  }
+
+  function trkClick(e) {
+    const t = e.target;
+    const add = t.closest('[data-addgpm]');
+    if (add) { const g = +add.dataset.addgpm; trk.gpm = g === 0 ? 0 : (+trk.gpm || 0) + g; $('#in-tgpm').value = trk.gpm; trkSave(); return true; }
+    if (t.closest('#logIn')) {
+      const now = Date.now(); if (!trk.start) trk.start = now;
+      trk.inLog.push({ t: now, st: +trk.st || 0, psi: +trk.psi || 0, gpm: +trk.gpm || 0 }); trkRefresh(); return true;
+    }
+    const h = t.closest('[data-hose]'); if (h) { trk.hose = h.dataset.hose; document.querySelectorAll('[data-hose]').forEach(b => b.setAttribute('aria-pressed', b === h)); trkSave(); return true; }
+    const d = t.closest('[data-dis]');
+    if (d) {
+      const v = d.dataset.dis;
+      clearTimeout(disTimer);
+      if (trk.dis === v) { trk.dis = ''; disShare = null; trkSave(); paintDis(); return true; }
+      if (disUsed(v) && disShare !== v) {
+        disShare = v; paintDis('Discharge ' + v + ' is in use. Tap ' + v + ' again to put another line on it.');
+        disTimer = setTimeout(() => { disShare = null; paintDis(); }, 4000);
+        return true;
+      }
+      trk.dis = v; disShare = null; trkSave(); paintDis(); return true;
+    }
+    const co = t.closest('[data-co]'); if (co) { $('#trkCo').value = co.dataset.co; document.querySelectorAll('[data-co]').forEach(b => b.setAttribute('aria-pressed', b === co)); return true; }
+    if (t.closest('#logOut')) {
+      const now = Date.now(); if (!trk.start) trk.start = now;
+      const name = ($('#trkCo').value || '').trim().toUpperCase();
+      trk.outLog.push({ t: now, co: name, hose: trk.hose, dis: trk.dis });
+      trk.dis = ''; disShare = null;
+      if (name && !CO_PRESET.includes(name) && !trk.companies.includes(name)) { trk.companies.unshift(name); trk.companies = trk.companies.slice(0, 8); show(); trkSave(); return true; }
+      $('#trkCo').value = ''; document.querySelectorAll('[data-co]').forEach(b => b.setAttribute('aria-pressed', 'false')); trkRefresh(); return true;
+    }
+    const del = t.closest('[data-del]');
+    if (del) { if (!arm(del)) return true; armed = null; trk[del.dataset.del === 'in' ? 'inLog' : 'outLog'].splice(+del.dataset.i, 1); trkRefresh(); return true; }
+    if (t.closest('#trkClear')) {
+      const btn = t.closest('#trkClear'); if (!arm(btn)) return true; armed = null;
+      trk = Object.assign({}, { start: null, inLog: [], outLog: [], notes: '', st: 70, psi: 60, gpm: 0, hose: '1.75"', dis: '', companies: trk.companies });
+      trkSave(); show(); return true;
+    }
+    return false;
+  }
+
+  /* ---------- Source / verification footers ---------- */
+  const UPDATED = 'Dec 6, 2026';
+  const VERIFY = {
+    tracker: { src: 'NFPA 291 hydrant formula and intake drop rule of thumb', by: '' },
+    supply: { src: 'NFPA 291 hydrant formula, 20 psi residual intake; 5" C 0.08, 3" C 0.8', by: '' },
+    e644: { src: 'FD6 pump chart (Engineer Book spreadsheet), field tested', by: '' },
+    e65: { src: 'E65 CCFR pump chart (Engineer Book spreadsheet)', by: '' },
+    fl: { src: 'FL coefficients from the field-tested FD6 pump chart', by: '' },
+    highrise: { src: 'VFD standpipe guidelines; hose FL from FD6 pump chart', by: '' },
+    aerial: { src: 'Engineer Book spreadsheet; 0.5 psi per ft elevation', by: '' },
+    sprink: { src: 'NFPA 13 / Engineer Book spreadsheet', by: '' },
+    tenders: { src: 'Engineer Book spreadsheet', by: '' }
+  };
+  function verifyNote(v) {
+    const x = VERIFY[v]; if (!x) return '';
+    return '<p class="verify"><b>Source:</b> ' + x.src + '<br><b>Last updated:</b> ' + UPDATED + ' · <b>Verified by:</b> ' + (x.by || 'not yet verified') + '</p>';
+  }
+
+  /* ---------- Router ---------- */
+  const homeBtn = $('#homeBtn'), title = $('#title');
+  function show() {
+    const id = (location.hash || '').slice(1);
+    const v = views[id] ? id : 'home';
+    const view = views[v];
+    if (v === 'supply' && show.last !== 'supply') { mainSize = 'small'; hydQ = MAINS.small.q20; }
+    show.last = v;
+    homeBtn.hidden = v === 'home';
+    title.innerHTML = esc(view.title) + '<small>' + esc(view.sub) + '</small>';
+    if (hm) { hm.destroy(); hm = null; }
+    main.innerHTML = view.render() + verifyNote(v);
+    if (view.after) view.after();
+    paintWake();
+    window.scrollTo(0, 0);
+    if (v !== 'maps') closeViewer(true);
+  }
+  function go(id) { if (id === 'home') { if (location.hash) location.hash = ''; else show(); } else location.hash = id; }
+  window.addEventListener('hashchange', show);
+  homeBtn.addEventListener('click', () => go('home'));
+
+  main.addEventListener('click', e => {
+    const t = e.target.closest('[data-go]'); if (t) { go(t.dataset.go); return; }
+    const m = e.target.closest('[data-map]'); if (m) { openViewer(m.dataset.map); return; }
+    if (trkClick(e)) return;
+    if (location.hash === '#fl' && flcClick(e)) return;
+    if (location.hash === '#highrise' && hrClick(e)) return;
+    const af = e.target.closest('[data-aft]'); if (af) { setAerial(+af.dataset.aft); return; }
+    const as = e.target.closest('[data-step="aft"]'); if (as) { setAerial(aerialFt + 5 * +as.dataset.d); return; }
+    const pq = e.target.closest('[data-pq]');
+    if (pq) { const g = +pq.dataset.pq; pump.Q = g === 0 ? 0 : (+pump.Q || 0) + g; $('#in-pQ').value = pump.Q; store.set('pump', pump); renderPumpOut(); return; }
+    const ps = e.target.closest('[data-step="pS"],[data-step="pQ"],[data-step="pR"]');
+    if (ps) {
+      const k = ps.dataset.step.slice(1);
+      pump[k] = Math.max(0, (+pump[k] || 0) + (k === 'Q' ? 10 : 1) * +ps.dataset.d);
+      $('#in-' + ps.dataset.step).value = pump[k]; store.set('pump', pump); renderPumpOut(); return;
+    }
+    const ts = e.target.closest('[data-step="tpsi"],[data-step="tgpm"],[data-step="tst"]');
+    if (ts) {
+      const k = { tpsi: 'psi', tgpm: 'gpm', tst: 'st' }[ts.dataset.step];
+      const cur = +trk[k] || 0, d = +ts.dataset.d;
+      trk[k] = Math.max(0, k === 'gpm' ? cur + 10 * d : (d > 0 ? Math.floor(cur / 5) * 5 + 5 : Math.ceil(cur / 5) * 5 - 5));
+      $('#in-' + ts.dataset.step).value = trk[k]; trkSave(); return;
+    }
+    const hq = e.target.closest('[data-step="hydQ"]');
+    if (hq) { hydQ = Math.max(0, (+hydQ || 0) + 50 * +hq.dataset.d); mainSize = 'custom'; $('#in-hydQ').value = hydQ; refreshSupply(); return; }
+    const mn = e.target.closest('[data-main]'); if (mn) { mainSize = mn.dataset.main; if (MAINS[mainSize]) { hydQ = MAINS[mainSize].q20; const i = $('#in-hydQ'); if (i) i.value = hydQ; } refreshSupply(); if (mainSize === 'custom') { const i = $('#in-hydQ'); if (i) i.focus(); } return; }
+    const md = e.target.closest('[data-mode]');
+    if (md) { calc.mode = md.dataset.mode; store.set('calc', calc); const y = window.scrollY; show(); window.scrollTo(0, y); return; }
+    if (views.tracker && location.hash === '#tracker' && trkClick(e)) return;
+    const st = e.target.closest('[data-step]');
+    if (st && (st.dataset.step === 'tpsi' || st.dataset.step === 'tgpm')) {
+      const k = st.dataset.step === 'tpsi' ? 'psi' : 'gpm';
+      trk[k] = Math.max(0, (+trk[k] || 0) + (k === 'psi' ? 1 : 10) * +st.dataset.d);
+      $('#in-' + st.dataset.step).value = trk[k]; trkSave(); return;
+    }
+    if (st) {
+      const k = st.dataset.step, inc = { S: 1, Q: 10, R: 1, n: 1 }[k] * +st.dataset.d;
+      calc[k] = Math.max(k === 'n' ? 1 : 0, (+calc[k] || 0) + inc);
+      const inp = $('#in-' + k); if (inp) inp.value = calc[k];
+      store.set('calc', calc); renderCalcOut(); return;
+    }
+    if (e.target.id === 'resetCalc') { calc = Object.assign({}, calcDefaults, { mode: calc.mode }); store.set('calc', calc); show(); }
+  });
+  main.addEventListener('change', e => {
+    if (e.target.id !== 'hydSel') return;
+    mainSize = e.target.value;
+    if (MAINS[mainSize]) { hydQ = MAINS[mainSize].q20; const i = $('#in-hydQ'); if (i) i.value = hydQ; }
+    refreshSupply();
+  });
+  main.addEventListener('input', e => {
+    if (e.target.id === 'trkCo') { const v = e.target.value.trim().toUpperCase(); document.querySelectorAll('[data-co]').forEach(b => b.setAttribute('aria-pressed', b.dataset.co === v)); return; }
+    if (e.target.id === 'trkNotes') { trk.notes = e.target.value; trkSave(); return; }
+    const k = e.target.dataset && e.target.dataset.in; if (!k) return;
+    if (k === 'hydQ') { const v = parseFloat(e.target.value); hydQ = isNaN(v) ? 0 : v; mainSize = 'custom'; refreshSupply(); return; }
+    if (k === 'flq' || k === 'fll') { const v = parseFloat(e.target.value); if (!isNaN(v)) { flc.lines[flc.hose][k === 'flq' ? 'q' : 'l'] = v; flcSave(); renderFlcOut(); document.querySelectorAll(k === 'flq' ? '[data-flq]' : '[data-fll]').forEach(b => b.setAttribute('aria-pressed', +b.dataset[k] === v)); } return; }
+    if (k === 'flc') { const v = parseFloat(e.target.value); if (!isNaN(v) && v > 0) { flc.C[flc.hose] = v; flcSave(); renderFlcOut(); } return; }
+    if (HR_STEP[k]) { const v = parseFloat(e.target.value); if (!isNaN(v)) { hr[HR_STEP[k][0]] = v; hrSave(); renderHrOut(); } return; }
+    if (k === 'aft') { const v = parseFloat(e.target.value); if (!isNaN(v)) { aerialFt = Math.min(AERIAL_MAX, Math.max(0, v)); store.set('aerialFt', aerialFt); renderAerialOut(); } return; }
+    if (k === 'pS' || k === 'pQ' || k === 'pR') { const v = parseFloat(e.target.value); if (!isNaN(v)) { pump[k.slice(1)] = v; store.set('pump', pump); renderPumpOut(); } return; }
+    if (k === 'tpsi' || k === 'tgpm' || k === 'tst') { const v = parseFloat(e.target.value); if (!isNaN(v)) { trk[{ tpsi: 'psi', tgpm: 'gpm', tst: 'st' }[k]] = v; trkSave(); } return; }
+    const v = parseFloat(e.target.value); if (!isNaN(v)) { calc[k] = v; store.set('calc', calc); renderCalcOut(); }
+  });
+
+  /* ---------- Map viewer: pan / pinch / double-tap ---------- */
+  const viewer = $('#viewer'), stage = $('#stage'), img = $('#vImg'), hint = $('#vHint');
+  let st = { s: 1, x: 0, y: 0, fit: 1 };
+  const ptrs = new Map(); let pinch = null, pan = null, lastTap = 0;
+  function apply() { img.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.s + ')'; }
+  function clampPos() {
+    const cw = stage.clientWidth, ch = stage.clientHeight, w = img.naturalWidth * st.s, h = img.naturalHeight * st.s;
+    st.x = w <= cw ? (cw - w) / 2 : Math.min(0, Math.max(cw - w, st.x));
+    st.y = h <= ch ? (ch - h) / 2 : Math.min(0, Math.max(ch - h, st.y));
+  }
+  function fit() {
+    if (!img.naturalWidth) return;
+    st.fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight);
+    st.s = st.fit; clampPos(); apply();
+  }
+  function zoomAt(px, py, ns) {
+    ns = Math.max(st.fit, Math.min(st.fit * 10, ns));
+    st.x = px - (px - st.x) * (ns / st.s); st.y = py - (py - st.y) * (ns / st.s); st.s = ns; clampPos(); apply();
+  }
+  function openViewer(id) {
+    const m = MAPS.find(x => x.id === id); if (!m) return;
+    $('#vTitle').textContent = m.title || ('Station ' + m.name); $('#vSub').textContent = m.a + ' · ' + m.b;
+    viewer.hidden = false; document.body.style.overflow = 'hidden';
+    hint.style.opacity = 1; setTimeout(() => { hint.style.opacity = 0; }, 2500);
+    img.onload = fit; img.src = 'maps/' + id + '.jpg'; if (img.complete && img.naturalWidth) fit();
+  }
+  function closeViewer(silent) { viewer.hidden = true; document.body.style.overflow = ''; ptrs.clear(); pinch = pan = null; }
+  $('#vClose').addEventListener('click', () => closeViewer());
+  $('#vFit').addEventListener('click', fit);
+  $('#vIn').addEventListener('click', () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, st.s * 1.6));
+  $('#vOut').addEventListener('click', () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, st.s / 1.6));
+  window.addEventListener('resize', () => { if (!viewer.hidden) fit(); });
+  const local = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  stage.addEventListener('pointerdown', e => {
+    stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, local(e));
+    if (ptrs.size === 1) {
+      const p = local(e), now = Date.now();
+      if (now - lastTap < 300) { zoomAt(p.x, p.y, st.s > st.fit * 1.5 ? st.fit : st.s * 2.5); lastTap = 0; pan = null; return; }
+      lastTap = now; pan = { sx: p.x, sy: p.y, x: st.x, y: st.y };
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, s: st.s, x: st.x, y: st.y }; pan = null;
+    }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, local(e));
+    if (pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const ns = Math.max(st.fit, Math.min(st.fit * 10, pinch.s * d / pinch.d)), k = ns / pinch.s;
+      st.s = ns; st.x = cx - (pinch.cx - pinch.x) * k; st.y = cy - (pinch.cy - pinch.y) * k; clampPos(); apply();
+    } else if (pan) {
+      const p = local(e); st.x = pan.x + (p.x - pan.sx); st.y = pan.y + (p.y - pan.sy); clampPos(); apply();
+      if (Math.abs(p.x - pan.sx) + Math.abs(p.y - pan.sy) > 10) lastTap = 0;
+    }
+  });
+  const up = e => {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 1) { const p = [...ptrs.values()][0]; pan = { sx: p.x, sy: p.y, x: st.x, y: st.y }; }
+    if (ptrs.size === 0) pan = null;
+  };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); zoomAt(p.x, p.y, st.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
+
+  show();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body></html>

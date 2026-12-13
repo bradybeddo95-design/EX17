@@ -3,6 +3,8 @@
   const LAT0 = 45.75, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
   const P = (lon, lat) => [lon * KX, -lat * KY];
   let D = null, loading = null;
+  // Data files may sit in data/ or at the top level (GitHub uploads can flatten folders)
+  const getJSON = name => fetch('data/' + name).then(r => r.ok ? r.json() : fetch(name).then(r2 => { if (!r2.ok) throw new Error(name); return r2.json(); })).catch(() => fetch(name).then(r2 => r2.json()));
 
   function decodeLines(segs) {
     const out = new Float64Array(segs.length); let x = 0, y = 0;
@@ -15,7 +17,7 @@
   async function load() {
     if (D) return D; if (loading) return loading;
     loading = (async () => {
-      const [r, s, rr] = await Promise.all([fetch('data/region.json').then(x => x.json()), fetch('data/fd6-roads.json').then(x => x.json()).catch(() => null), fetch('data/region-roads.json').then(x => x.json()).catch(() => null)]);
+      const [r, s, rr] = await Promise.all([getJSON('region.json'), getJSON('fd6-roads.json').catch(() => null), getJSON('region-roads.json').catch(() => null)]);
       const major = [];
       if (rr) rr.roads.forEach(rd => { const cls = rr.classes[rd[1]] || ''; const k = /Ramp/.test(cls) ? 'R' : /Interstate/.test(cls) ? 'I' : /State Route|Primary/.test(cls) ? 'P' : 'A'; rd[3].forEach(seg => { const p = decodeLines(seg); if (p.length >= 4) major.push({ p, b: bbox(p), k, name: rr.names[rd[0]] || '', hwy: rd[2] }); }); });
       const streets = [];

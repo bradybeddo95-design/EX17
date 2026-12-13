@@ -20,6 +20,8 @@
   const mainClass = s => MAIN_CLASSES.findIndex(k => k.test(s));
 
   let D = null, loading = null;
+  // Data files may sit in data/ or at the top level (GitHub uploads can flatten folders)
+  const getJSON = name => fetch('data/' + name).then(r => r.ok ? r.json() : fetch(name).then(r2 => { if (!r2.ok) throw new Error(name); return r2.json(); })).catch(() => fetch(name).then(r2 => r2.json()));
   const LAT0 = 45.70, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
 
   function decodeLines(segs) { // delta-encoded 1e5 ints -> Float64Array of meters
@@ -41,9 +43,9 @@
     if (loading) return loading;
     loading = (async () => {
       const [w, r, reg] = await Promise.all([
-        fetch('data/fd6-water.json').then(x => x.json()),
-        fetch('data/fd6-roads.json').then(x => x.json()),
-        fetch('data/region.json').then(x => x.json()).catch(() => null)
+        getJSON('fd6-water.json'),
+        getJSON('fd6-roads.json'),
+        getJSON('region.json').catch(() => null)
       ]);
       const rivers = reg ? reg.river.map(rv => { const a = new Float64Array(rv.p.length * 2); rv.p.forEach((c, i) => { a[i * 2] = c[0] * KX; a[i * 2 + 1] = -c[1] * KY; }); return { p: a, b: bboxOf(a) }; }) : [];
       const hyd = w.hyd.map(h => ({ x: h[0] / 1e6 * KX, y: -h[1] / 1e6 * KY, id: h[2], flow: h[3], st: h[4], res: h[5], pit: h[6], date: h[7], dia: h[8], purv: w.purveyors[h[9]] || '' }));

@@ -307,6 +307,7 @@ td.time { color: var(--muted); font-size: 15px; }
 .tile.water { background: color-mix(in srgb, var(--hose-blue) 12%, var(--panel)); border-color: color-mix(in srgb, var(--hose-blue) 45%, transparent); color: var(--fg); }
 .tile.water .t { color: var(--hose-blue); }
 .tile.water .s { color: var(--muted); }
+.pick.water { background: color-mix(in srgb, var(--hose-blue) 12%, var(--panel)); border-color: color-mix(in srgb, var(--hose-blue) 45%, transparent); color: var(--hose-blue); }
 .tile .hleg { display: grid; gap: 2px; font-size: 13px; line-height: 1.2; }
 .tile .hleg span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .tile .hleg i { width: 9px; height: 9px; transform: rotate(45deg); flex: none; border-radius: 1px; }
@@ -1112,7 +1113,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
 
   function hydBox() {
     const h = trk.hyd;
-    if (!h) return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint"><button class="pick" data-go="hydmap">Pick hydrant</button></div></div>';
+    if (!h) return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint"><button class="pick water" data-go="hydmap">Pick hydrant</button></div></div>';
     if (h.flow > 0) return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">' + h.flow.toLocaleString() + ' <span>gpm</span></div><div class="hint">Tested · ' + esc(h.id) + '</div></div>';
     if (h.est) return '<div class="box full"><div class="lab">Hydrant rating · est.</div><div class="num" style="font-size:clamp(24px,7vw,40px)">' + h.est + ' <span>gpm</span></div><div class="hint">Estimate from ' + h.dia + '" main · ' + esc(h.id) + '</div></div>';
     return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint">No test or main size · ' + esc(h.id) + '</div></div>';

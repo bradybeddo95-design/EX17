@@ -350,6 +350,7 @@ td.time { color: var(--muted); font-size: 15px; }
 .capline b { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
 .capline .sub { font-size: 16px; color: var(--muted); }
 .sum.trksum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sum.trksum > .box.full { grid-column: 1 / -1; }
 
 .maxg { display: grid; gap: 6px; margin-top: 12px; }
 .mg { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 14px; background: var(--panel-2); border-radius: var(--radius); }
@@ -1080,9 +1081,10 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   function trkSave() { store.set('trk', trk); }
   function hydLine() {
     const h = trk.hyd;
+    if (!h) return '';
     return '<div class="hydcon">' + (h
       ? '<span>Connected to hydrant <b>' + esc(h.id) + '</b>' + (h.purv ? ' &middot; ' + esc(h.purv) : '') + ' &middot; static ' + (h.st > 0 ? h.st + ' psi' : 'not on record, 70 psi default') + '</span><button class="pick" data-go="hydmap">Change</button>'
-      : '<button class="pick" data-go="hydmap">Pick connected hydrant on map</button>') + '</div>';
+      : '') + '</div>';
   }
   const clock = t => { const d = new Date(t); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
   const elapsed = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
@@ -1110,24 +1112,30 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
 
   function hydBox() {
     const h = trk.hyd;
-    if (!h) return '<div class="box"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint"><button class="pick" data-go="hydmap">Pick hydrant</button></div></div>';
-    if (h.flow > 0) return '<div class="box"><div class="lab">Hydrant rating</div><div class="num">' + h.flow.toLocaleString() + ' <span>gpm</span></div><div class="hint">Tested · ' + esc(h.id) + '</div></div>';
-    if (h.est) return '<div class="box"><div class="lab">Hydrant rating · est.</div><div class="num" style="font-size:clamp(24px,7vw,40px)">' + h.est + ' <span>gpm</span></div><div class="hint">Estimate from ' + h.dia + '" main · ' + esc(h.id) + '</div></div>';
-    return '<div class="box"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint">No test or main size · ' + esc(h.id) + '</div></div>';
+    if (!h) return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint"><button class="pick" data-go="hydmap">Pick hydrant</button></div></div>';
+    if (h.flow > 0) return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">' + h.flow.toLocaleString() + ' <span>gpm</span></div><div class="hint">Tested · ' + esc(h.id) + '</div></div>';
+    if (h.est) return '<div class="box full"><div class="lab">Hydrant rating · est.</div><div class="num" style="font-size:clamp(24px,7vw,40px)">' + h.est + ' <span>gpm</span></div><div class="hint">Estimate from ' + h.dia + '" main · ' + esc(h.id) + '</div></div>';
+    return '<div class="box full"><div class="lab">Hydrant rating</div><div class="num">—</div><div class="hint">No test or main size · ' + esc(h.id) + '</div></div>';
   }
   function trkSummary() {
     const last = trk.inLog[trk.inLog.length - 1];
     const res = reserve();
     const psiCls = !last ? '' : last.psi < 10 ? 'bad' : last.psi < 20 ? 'warn' : '';
     let resBox;
-    if (!res) resBox = '<div class="box"><div class="lab">Capacity at pump</div><div class="num">—</div><div class="hint">Log static, flow and residual while flowing</div></div>';
-    else if (res.res <= 20) resBox = '<div class="box bad"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.gpm.toLocaleString() + ' <span>gpm</span></div><div class="hint">Residual at or under 20 psi. No more water</div></div>';
-    else if (res.cap == null) resBox = '<div class="box ok"><div class="lab">Capacity at pump · 0% drop</div><div class="num">No drop</div><div class="hint">Well above ' + res.gpm + ' gpm</div></div>';
-    else resBox = '<div class="box ' + (res.mult ? 'ok' : 'warn') + '"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.cap.toLocaleString() + ' <span>gpm</span></div><div class="hint">' + rangeHint(res.gpm, res.st, res.res) + '</div></div>';
+    if (!res) resBox = '<div class="box full"><div class="lab">Capacity at pump</div><div class="num">—</div><div class="hint">Log static, flow and residual while flowing</div></div>';
+    else if (res.res <= 20) resBox = '<div class="box full bad"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.gpm.toLocaleString() + ' <span>gpm</span></div><div class="hint">Residual at or under 20 psi. No more water</div></div>';
+    else if (res.cap == null) resBox = '<div class="box full ok"><div class="lab">Capacity at pump · 0% drop</div><div class="num">No drop</div><div class="hint">Well above ' + res.gpm + ' gpm</div></div>';
+    else resBox = '<div class="box full ' + (res.mult ? 'ok' : 'warn') + '"><div class="lab">Capacity at pump · ' + res.drop + '% drop</div><div class="num">' + res.cap.toLocaleString() + ' <span>gpm</span></div><div class="hint">' + rangeHint(res.gpm, res.st, res.res) + '</div></div>';
+    const fa = last ? last.gpm : null;
+    let remBox;
+    if (!res || fa == null) remBox = '<div class="box"><div class="lab">Remaining capacity</div><div class="num">—</div><div class="hint">Capacity minus fire attack</div></div>';
+    else if (res.res <= 20) remBox = '<div class="box bad"><div class="lab">Remaining capacity</div><div class="num">0 <span>gpm</span></div><div class="hint">At or under 20 psi residual</div></div>';
+    else if (res.cap == null) remBox = '<div class="box ok"><div class="lab">Remaining capacity</div><div class="num">Plenty</div><div class="hint">No intake drop yet</div></div>';
+    else { const rem = Math.max(0, Math.round((res.cap - fa) / 10) * 10); remBox = '<div class="box ' + (rem < 250 ? 'warn' : 'ok') + '"><div class="lab">Remaining capacity</div><div class="num">' + rem.toLocaleString() + ' <span>gpm</span></div><div class="hint">Capacity minus fire attack</div></div>'; }
     return '<div class="sum trksum">' +
-      '<div class="box ' + psiCls + '"><div class="lab">Residual intake</div><div class="num">' + (last ? last.psi + ' <span>psi</span>' : '—') + '</div><div class="hint">' + (last ? 'Static ' + (last.st != null ? last.st : '—') + ' psi · logged ' + clock(last.t) : 'No readings yet') + '</div></div>' +
-      '<div class="box"><div class="lab">Fire attack flow</div><div class="num">' + (last ? last.gpm.toLocaleString() + ' <span>gpm</span>' : '—') + '</div><div class="hint">' + (last && res && res.cap ? Math.round(last.gpm / res.cap * 100) + '% of capacity at pump' : '&nbsp;') + '</div></div>' +
-      resBox + hydBox() + '</div>' + (res && res.cap != null ? CAP_DISCLAIMER : '');
+      hydBox() + resBox +
+      '<div class="box"><div class="lab">Fire attack flow</div><div class="num">' + (fa != null ? fa.toLocaleString() + ' <span>gpm</span>' : '—') + '</div><div class="hint">' + (fa != null && res && res.cap ? Math.round(fa / res.cap * 100) + '% of capacity at pump' : '&nbsp;') + '</div></div>' +
+      remBox + '</div>' + (res && res.cap != null ? CAP_DISCLAIMER : '');
   }
 
   function trkInTable() {

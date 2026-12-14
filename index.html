@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>EX17</title>
 <meta name="description" content="EX17 pump operator reference: pump ops log, fire flow, pump charts, calculators and an offline hydrant and water main map.">
 <meta name="theme-color" content="#c8102e">
@@ -307,6 +307,7 @@ td.time { color: var(--muted); font-size: 15px; }
 .tile.water { background: color-mix(in srgb, var(--hose-blue) 12%, var(--panel)); border-color: color-mix(in srgb, var(--hose-blue) 45%, transparent); color: var(--fg); }
 .tile.water .t { color: var(--hose-blue); }
 .tile.water .s { color: var(--muted); }
+html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
 .pick.water { background: color-mix(in srgb, var(--hose-blue) 12%, var(--panel)); border-color: color-mix(in srgb, var(--hose-blue) 45%, transparent); color: var(--hose-blue); }
 .tile .hleg { display: grid; gap: 2px; font-size: 13px; line-height: 1.2; }
 .tile .hleg span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -1428,6 +1429,9 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   stage.addEventListener('wheel', e => { e.preventDefault(); const p = local(e); zoomAt(p.x, p.y, st.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
+
+  // No page zoom (pinch or double-tap); the maps handle their own zoom
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
   // Each app launch starts with no hydrant connected (static intake back to 70 psi)
   { const t = trkState(); if (t.hyd) { t.hyd = null; t.st = 70; trkSave(); } }

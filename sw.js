@@ -1,6 +1,6 @@
 /* EX17 offline support. Saves the whole app on the phone after the first visit.
    When you upload changed files, raise VERSION (ex17-v21, ex17-v22...) so phones pick up the update. */
-const VERSION = 'ex17-v24';
+const VERSION = 'ex17-v25';
 const APP_FILES = [
   './',
   'index.html',

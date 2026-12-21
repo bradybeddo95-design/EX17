@@ -497,7 +497,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
         t('tenders', 'Tenders', 'Size, pump &amp; locations') +
         grp('Calculators') +
         t('fl', 'Friction Loss Calculator', 'Any gpm &amp; length · 1.75" · 2.5" · 3" · 5" · eductor') +
-        t('highrise', 'High Rise Pumping', 'VFD standpipe · bundles · PDP calculator') +
+        t('highrise', 'High Rise Pumping', 'VFD standpipe · high rise bundles') +
         t('aerial', 'Aerial Master Stream', 'PSI at truck\'s wye by gpm &amp; elevation', 'wide') +
         grp('Reference') +
         t('e644', 'FD6 Pump Chart', 'PDP by length · specialty pumping') +
@@ -845,7 +845,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
       '</div>';
   }
   views.highrise = {
-    title: 'High Rise Pumping', sub: 'Standpipe · FDC · PDP',
+    title: 'High Rise Pumping', sub: 'Standpipe · bundles',
     render() {
       const pick = (attr, val, cur, label) => '<button class="pick" data-' + attr + '="' + val + '" aria-pressed="' + (String(cur) === String(val)) + '">' + label + '</button>';
       const bundle = b => '<div class="load"><div class="n">' + b.dept + ' high rise bundle</div>' +
@@ -856,18 +856,8 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
           ['Over 9 stories', '225 <span>psi</span>']
         ]), null, 'r') +
         panel('High rise bundles', '<div class="loads">' + BUNDLES.map(bundle).join('') + '</div>') +
-        panel('High rise pump calculator',
-          '<div id="hrOut"></div>' +
-          '<div class="inputs">' + stepper('hrF', 'Outlet floor (where crew connects)', hr.floor) + stepper('hrQ', 'GPM', hr.gpm) + '</div>' +
-          '<div class="fld"><div class="lbl">Attack hose</div><div class="chips" style="margin-top:0">' + pick('hrh', '1.75', hr.hose, '1.75"') + pick('hrh', '2.5', hr.hose, '2.5"') + '</div></div>' +
-          '<div class="inputs">' + stepper('hrL', 'Attack line length (ft)', hr.len) + stepper('hrS', 'Standpipe system loss (psi)', hr.sp) + '</div>' +
-          '<div class="fld"><div class="lbl">Nozzle pressure</div><div class="chips" style="margin-top:0">' + [50, 75, 100].map(v => pick('hrnp', v, hr.np, v + ' psi')).join('') + '</div></div>' +
-          '<div class="fld"><div class="lbl">Supply line to FDC</div><div class="chips" style="margin-top:0">' + pick('hrsh', '2.5', hr.sh, '2.5"') + pick('hrsh', '3', hr.sh, '3"') + pick('hrsh', '5', hr.sh, '5"') + pick('hrsn', 1, hr.sn, '1 line') + pick('hrsn', 2, hr.sn, '2 lines') + '</div></div>' +
-          '<div class="inputs">' + stepper('hrSL', 'Supply length to FDC (ft)', hr.slen) + '</div>' +
-          '<p class="note">PDP = nozzle + attack FL + standpipe loss + 5 psi per floor above the 1st + supply FL. Hose FL uses the C values from the Friction Loss Calculator.</p>', null, 'r') +
         '</div>';
-    },
-    after() { renderHrOut(); }
+    }
   };
   const HR_STEP = { hrF: ['floor', 1, 1], hrQ: ['gpm', 10, 0], hrL: ['len', 50, 0], hrS: ['sp', 5, 0], hrSL: ['slen', 50, 0] };
   function hrClick(e) {

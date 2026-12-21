@@ -495,15 +495,13 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
         '<button class="tile wide water" data-go="hydmap"><span class="t">Water Mains &amp; Hydrants</span><span class="s">Water main size and hydrant rated fire flow</span></button>' +
         t('supply', 'Available Fire Flow', 'GPM at pump after supply friction loss') +
         t('tenders', 'Tenders', 'Size, pump &amp; locations') +
-        grp('Pump charts') +
-        t('e644', 'FD6 Pump Chart', 'PDP by length · specialty pumping') +
-        t('e65', 'E65 CCFR', 'Target flows · PDP · hose loads') +
         grp('Calculators') +
         t('fl', 'Friction Loss Calculator', 'Any gpm &amp; length · 1.75" · 2.5" · 3" · 5" · eductor') +
         t('highrise', 'High Rise Pumping', 'VFD standpipe · bundles · PDP calculator') +
         t('aerial', 'Aerial Master Stream', 'PSI at truck\'s wye by gpm &amp; elevation', 'wide') +
         grp('Reference') +
-        t('sprink', 'Sprinklers', 'NFPA 13 pressures &amp; flows', 'wide') +
+        t('e644', 'FD6 Pump Chart', 'PDP by length · specialty pumping') +
+        t('sprink', 'Sprinklers', 'NFPA 13 pressures &amp; flows') +
         '</div><div class="homenote"><span class="chip" id="wakeChip"><span class="dot"></span>Tap anywhere to keep screen on</span><span>Use your browser\'s Share → Add to Home Screen for one-tap access.</span></div>';
     }
   };
@@ -563,63 +561,6 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
           ['1 3/8" @ 500 gpm', fmtTime(1.5), 'one line']
         ]) + '<p class="note">min:sec</p>') +
         '</div></div>';
-    }
-  };
-
-  function e65Rig() {
-    const bar = (h, len, what) => '<div class="xl">' + hose(h) + '<b>' + len + '</b><span>' + what + '</span></div>';
-    const bed = (h, title, items) => '<div class="bed">' + (h ? '<i class="bedhose ' + h + '"></i>' : '') + '<div class="bt">' + title + '</div><ul>' + items.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
-    return '<div class="rig" role="img" aria-label="Top-down layout of E65 hose loads, front at top">' +
-      '<div class="front">Front</div>' +
-      '<div class="bumper"><div class="bx">' + hose('w') + '<div><b>Bumper</b><span>100\' 1.75" · auto fog 75 psi @ tip</span></div></div>' +
-        '<div class="bx"><div><b>Forestry</b><span>100\' 1" · auto nozzle</span></div></div></div>' +
-      '<div class="cab">Cab</div>' +
-      '<div class="xls">' +
-        bar('w', '200\' 1.75" preconnect', 'Auto fog 75 psi @ tip') +
-        bar('w', '200\' 1.75" preconnect', 'Auto fog 75 psi @ tip') +
-        bar('r', '200\' 2.5" preconnect', '1 3/16" smooth bore 50 psi @ tip') +
-      '</div>' +
-      '<div class="mid">' +
-        '<div class="intake"><i class="hose y"></i><span>35\' 5"<br>intake</span></div>' +
-        '<div class="body"><div class="tank"><b>720</b> gal tank</div><div class="tank"><b>20</b> gal foam</div><div class="tank"><b>90</b> PDP deck gun</div></div>' +
-        '<div class="intake"><i class="hose y"></i><span>35\' 5"<br>intake</span></div>' +
-      '</div>' +
-      '<div class="beds">' +
-        bed('r', '600\' 2.5"', ['1 3/16" smooth bore', '50 psi @ tip', '300 gpm']) +
-        bed('w', 'Bulk load', ['200\' 2.5"', '↓ bell reducer', '300\' 1.75"', '7/8" smooth bore 50 psi @ tip', '160 gpm']) +
-        bed('y', '800\' 5" LDH', ['Hydrant bucket in rear roll-up']) +
-        bed('', 'High rise', ['50\' 2.5" + 100\' 1.75"', '7/8" smooth bore 50 psi @ tip', '160 gpm', 'Bag in rear roll-up']) +
-      '</div>' +
-      '<div class="front rear">Rear</div>' +
-    '</div>';
-  }
-
-  views.e65 = {
-    title: 'E65 CCFR', sub: '720 gal tank · 20 gal foam',
-    render() {
-      return '<div class="view">' +
-        panel('Target flow rates', targets([
-          { h: 'w', tip: '1.75" Auto', what: 'Auto fog', gpm: 150, psi: 75 },
-          { h: 'w', tip: '1.75" · 7/8"', what: 'Smooth bore', gpm: 160, psi: 50 },
-          { h: 'r', tip: '2.5" · 1 3/16"', what: 'Smooth bore', gpm: 300, psi: 50 }
-        ])) +
-        panel('Bulk load @ 160 gpm', '<div class="fl"><span>1.75" <b>FL 35 psi / 100\'</b></span><span>2.5" <b>FL 10 psi / 100\'</b></span></div>' + pdp(L9, [85, 100, 120, 135, 155, 160, 165, 170, 175]), null, 'w') +
-        panel('2.5" @ 300 gpm', '<div class="fl"><span>2.5" <b>FL 20 psi / 100\'</b></span></div>' + pdp(L9, [70, 80, 90, 100, 110, 120, 130, 140, 150]), null, 'r') +
-        panel('Bumper and crosslay', '<div class="fl"><span>1.75" <b>FL 30 psi / 100\'</b></span><span>Auto fog 75 psi @ tip</span></div>' + pdp([100, 150, 200], [105, null, 135]), null, 'w') +
-        '<div class="cols two">' +
-        panel('Pressures', kv([
-          ['Deck gun', '90 <span>psi PDP</span>'],
-          ['Commercial sprinkler', '150 <span>psi</span>', 'at building inlet'],
-          ['Relay pumping', '50 <span>psi</span>', 'at receiving intake']
-        ])) +
-        panel('Time to empty tank', kv([
-          ['1.75" @ 160 gpm', fmtTime(4.5), 'one line'],
-          ['1.75" @ 160 gpm ×2', fmtTime(2.25), 'two lines'],
-          ['2.5" @ 300 gpm', fmtTime(2.5), 'one line']
-        ]) + '<p class="note">min:sec · 720 gal tank</p>') +
-        '</div>' +
-        panel('Hose loads', e65Rig()) +
-        '</div>';
     }
   };
 
@@ -1267,7 +1208,6 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
     tracker: { src: 'NFPA 291 hydrant formula and intake drop rule of thumb', by: '' },
     supply: { src: 'NFPA 291 hydrant formula, 20 psi residual intake; 5" C 0.08, 3" C 0.8', by: '' },
     e644: { src: 'FD6 pump chart (Engineer Book spreadsheet), field tested', by: '' },
-    e65: { src: 'E65 CCFR pump chart (Engineer Book spreadsheet)', by: '' },
     fl: { src: 'FL coefficients from the field-tested FD6 pump chart', by: '' },
     highrise: { src: 'VFD standpipe guidelines; hose FL from FD6 pump chart', by: '' },
     aerial: { src: 'Engineer Book spreadsheet; 0.5 psi per ft elevation', by: '' },

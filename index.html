@@ -815,7 +815,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   /* ---------- High rise ---------- */
   const BUNDLES = [
     { dept: 'VFD', hose: '', nozzle: '', np: '', gpm: '' },
-    { dept: 'FD6', hose: '', nozzle: '', np: '', gpm: '' }
+    { dept: 'FD6', hose: '150\' or 200\' of 2.25"', nozzle: '1 1/8" smooth bore', np: '50 <span>psi</span>', gpm: '265 <span>gpm</span>' }
   ];
   const hrDefaults = { floor: 5, hose: '1.75', len: 150, gpm: 160, np: 50, sp: 25, sh: '3', slen: 100, sn: 2 };
   let hr = Object.assign({}, hrDefaults, store.get('hr', {}));
@@ -855,7 +855,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
           ['Under 9 stories', '175 <span>psi</span>'],
           ['Over 9 stories', '225 <span>psi</span>']
         ]), null, 'r') +
-        panel('High rise bundles', '<div class="loads">' + BUNDLES.map(bundle).join('') + '</div><p class="note">Values to be added.</p>') +
+        panel('High rise bundles', '<div class="loads">' + BUNDLES.map(bundle).join('') + '</div><p class="note">VFD values to be added.</p>') +
         panel('High rise pump calculator',
           '<div id="hrOut"></div>' +
           '<div class="inputs">' + stepper('hrF', 'Outlet floor (where crew connects)', hr.floor) + stepper('hrQ', 'GPM', hr.gpm) + '</div>' +

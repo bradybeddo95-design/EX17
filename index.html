@@ -1091,7 +1091,6 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
       trkState();
       const hoses = ['1.75"', '2.5"', 'RAM XD', 'Deck gun'];
       if (!hoses.includes(trk.hose)) trk.hose = '1.75"';
-      const dis = ['1', '2', '3', '4', '5', '6'];
       return '<div class="view">' +
         '<div class="trkbar"><div class="clock" id="trkClock">' + (trk.start ? 'Started ' + clock(trk.start) + ' <span>· ' + elapsed(trk.start) + '</span>' : 'Not started <span>· clock starts with first entry</span>') + '</div>' +
         '<button class="danger" id="trkClear">New incident</button></div>' +
@@ -1120,14 +1119,15 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
     }
   };
 
-  const DIS = ['1', '2', '3', '4', '5', '6'];
+  const DIS = ['1', '2', '3', '4', 'Rear driver', 'Rear officer'];
+  const disName = d => /^\d+$/.test(d) ? 'Discharge ' + d : d + ' discharge';
   let disShare = null;   // discharge the user has armed for sharing (tap again to confirm)
   const disUsed = d => trk.outLog.some(r => r.dis === d);
   function disChips() {
     return DIS.map(d => {
       const used = disUsed(d), sel = trk.dis === d;
       return '<button class="pick dis' + (used && !sel ? ' used' : '') + (disShare === d ? ' arm' : '') + '" data-dis="' + d + '" aria-pressed="' + sel + '"' +
-        (used && !sel ? ' aria-label="Discharge ' + d + ', in use"' : '') + '>' + d + (used && !sel ? '<small>in use</small>' : '') + '</button>';
+        (used && !sel ? ' aria-label="' + disName(d) + ', in use"' : '') + '>' + d + (used && !sel ? '<small>in use</small>' : '') + '</button>';
     }).join('');
   }
   function paintDis(msg) {
@@ -1168,7 +1168,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
       clearTimeout(disTimer);
       if (trk.dis === v) { trk.dis = ''; disShare = null; trkSave(); paintDis(); return true; }
       if (disUsed(v) && disShare !== v) {
-        disShare = v; paintDis('Discharge ' + v + ' is in use. Tap ' + v + ' again to put another line on it.');
+        disShare = v; paintDis(disName(v) + ' is in use. Tap it again to put another line on it.');
         disTimer = setTimeout(() => { disShare = null; paintDis(); }, 4000);
         return true;
       }

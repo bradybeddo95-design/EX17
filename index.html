@@ -679,7 +679,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   let mainSize = 'small';
   let hydQ = 1000;
   function supplyList() {
-    const lens = calc.mode === '5' ? [100, 200, 300, 400, 500, 600, 700, 800] : [100, 200, 300];
+    const lens = calc.mode === '5' ? [100, 200, 300, 400, 500, 600] : [100, 200, 300];
     return lens.map(L => '<div class="mg"><div class="d">' + L + '\'</div><div class="g">' + (hydQ > 0 ? maxFlowAt(L, calc.mode, hydQ).toLocaleString() : '—') + '<span>gpm</span></div></div>').join('');
   }
   function refreshSupply() {

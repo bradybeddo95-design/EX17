@@ -816,7 +816,7 @@ select.sel { font-family: var(--f-display); font-weight: 700; font-size: 22px; c
   /* ---------- High rise ---------- */
   const BUNDLES = [
     { dept: 'VFD', hose: '225\' of 2"', nozzle: '<b class="frac">15/16</b>"', np: '50 <span>psi</span>', gpm: '200 <span>gpm</span>', fl: '72 <span>psi est.</span>', sp: '~127 <span>psi est.</span>', spNote: '50 psi at nozzle + 72 psi for 2" friction loss + 5 psi for operating the floor above the wye. FL = C 8 × (200 ÷ 100)² × 225 ÷ 100 = 72 psi (32 psi per 100\').', spWarn: '<b>Estimate only.</b> Uses the standard C value of 8 for 2" hose. VFD\'s actual 2" friction loss needs to be confirmed.' },
-    { dept: 'FD6', hose: '150\' or 200\' of 2.25"', nozzle: '1<b class="frac">1/8</b>"', np: '50 <span>psi</span>', gpm: '265 <span>gpm</span>', fl: '15–20 <span>psi</span>', sp: '75 <span>psi</span>', spNote: '50 psi at nozzle + 15–20 psi for 2.25" friction loss + 5 psi for operating the floor above the wye' }
+    { dept: 'FD6', hose: '200\' of 2<b class="frac">1/4</b>"', nozzle: '1<b class="frac">1/8</b>"', np: '50 <span>psi</span>', gpm: '265 <span>gpm</span>', fl: '15–20 <span>psi</span>', sp: '75 <span>psi</span>', spNote: '50 psi at nozzle + 15–20 psi for 2.25" friction loss + 5 psi for operating the floor above the wye' }
   ];
   const hrDefaults = { floor: 5, hose: '1.75', len: 150, gpm: 160, np: 50, sp: 25, sh: '3', slen: 100, sn: 2 };
   let hr = Object.assign({}, hrDefaults, store.get('hr', {}));
